@@ -1,0 +1,14 @@
+
+# Python 字节码缓存
+# worktree 根目录（按 GIT_WORKFLOW.md §1 的实际目录调整）
+# 本地日志（上下文纪律：全量输出写这里，不进 git）
+# 构建产物
+# 环境与密钥
+*.log
+*.pyc
+.env
+.env.*
+.worktrees/
+__pycache__/
+build/
+node_modules/
