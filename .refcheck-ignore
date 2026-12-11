@@ -13,3 +13,7 @@ docs/prd/
 docs/review-gate/
 docs/video-ref/
 specs/005-hackathon-prd/
+src/feature-a/
+docs/feature-a/
+src/auth/session.ts
+src/routes/index.ts

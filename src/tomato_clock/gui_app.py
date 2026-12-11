@@ -13,9 +13,9 @@ from .intake_parser import IntakeParser
 class AgentTomatoApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("🍅 Agent Tomato Clock · 智能节拍与吞吐番茄钟")
-        self.root.geometry("880x620")
-        self.root.minsize(420, 520)
+        self.root.title("🍅 Agent Tomato Clock · 悬浮番茄钟与全栈工作台")
+        self.root.geometry("880x640")
+        self.root.minsize(360, 480)
 
         # 核心引擎实例化
         self.timer = TimerEngine(focus_minutes=25, short_break_minutes=5, interval_check_minutes=10)
@@ -26,6 +26,7 @@ class AgentTomatoApp:
 
         # 界面状态
         self.compact_mode = False
+        self.always_on_top = False
         self.timer.subscribe(self._on_timer_event)
 
         self._setup_ui()
@@ -37,7 +38,7 @@ class AgentTomatoApp:
         self.ticker_thread.start()
 
     def _setup_ui(self):
-        # 整体暗色/护眼工业风格调
+        # 暗色工业流风格
         self.root.configure(bg="#1E1E24")
         style = ttk.Style()
         style.theme_use("clam")
@@ -49,67 +50,74 @@ class AgentTomatoApp:
         top_bar = tk.Frame(self.root, bg="#2E3440", height=42)
         top_bar.pack(fill=tk.X, side=tk.TOP)
 
-        title_lbl = tk.Label(top_bar, text="🍅 AGENT TOMATO CLOCK", font=("Helvetica", 13, "bold"), fg="#88C0D0", bg="#2E3440")
-        title_lbl.pack(side=tk.LEFT, padx=16, pady=8)
+        title_lbl = tk.Label(top_bar, text="🍅 AGENT TOMATO", font=("Helvetica", 12, "bold"), fg="#88C0D0", bg="#2E3440")
+        title_lbl.pack(side=tk.LEFT, padx=12, pady=8)
 
-        # 简报快速触发按钮组
+        # 悬浮置顶切换按钮
+        self.pin_btn = tk.Button(top_bar, text="📌 悬浮置顶: 关", bg="#4C566A", fg="#ECEFF4", relief=tk.FLAT,
+                                 command=self.toggle_always_on_top)
+        self.pin_btn.pack(side=tk.LEFT, padx=4)
+
+        # 简报与专项习惯播报按钮组
         btn_box = tk.Frame(top_bar, bg="#2E3440")
-        btn_box.pack(side=tk.RIGHT, padx=12)
+        btn_box.pack(side=tk.RIGHT, padx=10)
 
-        tk.Button(btn_box, text="📢 整点小结", bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
-                  command=lambda: self.trigger_briefing(BriefingType.HOURLY)).pack(side=tk.LEFT, padx=4)
-        tk.Button(btn_box, text="🌅 上午报", bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
-                  command=lambda: self.trigger_briefing(BriefingType.MORNING)).pack(side=tk.LEFT, padx=4)
-        tk.Button(btn_box, text="🌙 晚报盘点", bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
-                  command=lambda: self.trigger_briefing(BriefingType.EVENING)).pack(side=tk.LEFT, padx=4)
+        tk.Button(btn_box, text="🧘 晨间习惯", bg="#434C5E", fg="#A3BE8C", relief=tk.FLAT,
+                  command=lambda: self.trigger_briefing(BriefingType.MORNING_HABIT)).pack(side=tk.LEFT, padx=3)
+        tk.Button(btn_box, text="📢 整点", bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
+                  command=lambda: self.trigger_briefing(BriefingType.HOURLY)).pack(side=tk.LEFT, padx=3)
+        tk.Button(btn_box, text="🌙 晚报", bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
+                  command=lambda: self.trigger_briefing(BriefingType.EVENING)).pack(side=tk.LEFT, padx=3)
+        tk.Button(btn_box, text="✨ 哄睡", bg="#434C5E", fg="#B48EAD", relief=tk.FLAT,
+                  command=lambda: self.trigger_briefing(BriefingType.SLEEP_SOOTHE)).pack(side=tk.LEFT, padx=3)
         
-        self.toggle_btn = tk.Button(btn_box, text="⇄ 折叠看板", bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
+        self.toggle_btn = tk.Button(btn_box, text="⇄ 看板", bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
                                     command=self.toggle_board_panel)
-        self.toggle_btn.pack(side=tk.LEFT, padx=8)
+        self.toggle_btn.pack(side=tk.LEFT, padx=6)
 
-        # 主工作区：左侧传统番茄钟 + 右侧四级吞吐看板
+        # 主工作区：左侧经典番茄钟 + 右侧四级吞吐看板
         self.main_container = tk.Frame(self.root, bg="#1E1E24")
-        self.main_container.pack(fill=tk.BOTH, expand=True, padx=12, pady=10)
+        self.main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
 
         # === 左侧：传统经典圆形/倒计时番茄钟 ===
-        self.left_pomo_frame = tk.Frame(self.main_container, bg="#242933", width=340, relief=tk.GROOVE, bd=1)
+        self.left_pomo_frame = tk.Frame(self.main_container, bg="#242933", width=330, relief=tk.GROOVE, bd=1)
         self.left_pomo_frame.pack(side=tk.LEFT, fill=tk.BOTH, padx=(0, 8), expand=False)
         self.left_pomo_frame.pack_propagate(False)
 
-        pomo_title = tk.Label(self.left_pomo_frame, text="专注节拍盘", font=("Helvetica", 12, "bold"), fg="#D8DEE9", bg="#242933")
-        pomo_title.pack(pady=(16, 6))
+        pomo_title = tk.Label(self.left_pomo_frame, text="专注时钟盘", font=("Helvetica", 11, "bold"), fg="#D8DEE9", bg="#242933")
+        pomo_title.pack(pady=(12, 4))
 
-        self.status_badge = tk.Label(self.left_pomo_frame, text="IDLE · 等待开工", font=("Helvetica", 10), fg="#A3BE8C", bg="#2E3440", padx=10, pady=4)
-        self.status_badge.pack(pady=4)
+        self.status_badge = tk.Label(self.left_pomo_frame, text="IDLE · 待命", font=("Helvetica", 10), fg="#A3BE8C", bg="#2E3440", padx=10, pady=3)
+        self.status_badge.pack(pady=3)
 
         # 核心数字倒计时
-        self.time_display = tk.Label(self.left_pomo_frame, text="25:00", font=("Helvetica", 44, "bold"), fg="#ECEFF4", bg="#242933")
-        self.time_display.pack(pady=(16, 12))
+        self.time_display = tk.Label(self.left_pomo_frame, text="25:00", font=("Helvetica", 42, "bold"), fg="#ECEFF4", bg="#242933")
+        self.time_display.pack(pady=(12, 8))
 
         # 10 分钟 Agent 节拍指示器
-        self.cadence_lbl = tk.Label(self.left_pomo_frame, text="⏳ Agent 节拍: 每 10min 检查一次", font=("Helvetica", 9), fg="#81A1C1", bg="#242933")
-        self.cadence_lbl.pack(pady=4)
+        self.cadence_lbl = tk.Label(self.left_pomo_frame, text="⏳ Agent 节拍: 每 10min 检查", font=("Helvetica", 9), fg="#81A1C1", bg="#242933")
+        self.cadence_lbl.pack(pady=2)
 
         # 番茄计数
-        self.count_lbl = tk.Label(self.left_pomo_frame, text="今日完成: 0 个番茄", font=("Helvetica", 10), fg="#EBCB8B", bg="#242933")
-        self.count_lbl.pack(pady=8)
+        self.count_lbl = tk.Label(self.left_pomo_frame, text="今日完成: 0 个番茄", font=("Helvetica", 9), fg="#EBCB8B", bg="#242933")
+        self.count_lbl.pack(pady=4)
 
         # 控制按钮
         pomo_ctrl = tk.Frame(self.left_pomo_frame, bg="#242933")
-        pomo_ctrl.pack(pady=12)
+        pomo_ctrl.pack(pady=10)
 
-        self.start_btn = tk.Button(pomo_ctrl, text="▶ 开始专注", font=("Helvetica", 11, "bold"), bg="#A3BE8C", fg="#2E3440",
-                                   width=10, relief=tk.FLAT, command=self._toggle_timer)
-        self.start_btn.pack(side=tk.LEFT, padx=6)
+        self.start_btn = tk.Button(pomo_ctrl, text="▶ 开始", font=("Helvetica", 11, "bold"), bg="#A3BE8C", fg="#2E3440",
+                                   width=8, relief=tk.FLAT, command=self._toggle_timer)
+        self.start_btn.pack(side=tk.LEFT, padx=4)
 
         reset_btn = tk.Button(pomo_ctrl, text="↺ 重置", font=("Helvetica", 11), bg="#4C566A", fg="#ECEFF4",
-                              width=8, relief=tk.FLAT, command=self._reset_timer)
-        reset_btn.pack(side=tk.LEFT, padx=6)
+                              width=6, relief=tk.FLAT, command=self._reset_timer)
+        reset_btn.pack(side=tk.LEFT, padx=4)
 
         # 模拟“立即去 WorkBuddy Check 一次”按钮
         check_now_btn = tk.Button(self.left_pomo_frame, text="🔍 立即与 Agent 对齐 Check", font=("Helvetica", 10),
                                   bg="#88C0D0", fg="#2E3440", relief=tk.FLAT, command=self._manual_check_agent)
-        check_now_btn.pack(pady=(12, 0), padx=20, fill=tk.X)
+        check_now_btn.pack(pady=(10, 0), padx=16, fill=tk.X)
 
         # === 右侧：四级看板与阻塞点区 ===
         self.right_board_frame = tk.Frame(self.main_container, bg="#242933", relief=tk.GROOVE, bd=1)
@@ -117,22 +125,22 @@ class AgentTomatoApp:
 
         board_header = tk.Frame(self.right_board_frame, bg="#2E3440")
         board_header.pack(fill=tk.X)
-        tk.Label(board_header, text="📋 AGENT 任务看板 (吃掉死清单 · 沉淀阻塞点)", font=("Helvetica", 11, "bold"),
-                 fg="#D8DEE9", bg="#2E3440", pady=8).pack(side=tk.LEFT, padx=12)
+        tk.Label(board_header, text="📋 AGENT 任务看板 (吃掉死清单 · 沉淀阻塞点)", font=("Helvetica", 10, "bold"),
+                 fg="#D8DEE9", bg="#2E3440", pady=6).pack(side=tk.LEFT, padx=10)
 
         # 四个子面板：今日任务、本周阶段、本月里程碑、阻塞点决策树
         self.notebook = ttk.Notebook(self.right_board_frame)
-        self.notebook.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+        self.notebook.pack(fill=tk.BOTH, expand=True, padx=6, pady=6)
 
         self.tab_today = tk.Frame(self.notebook, bg="#242933")
         self.tab_week = tk.Frame(self.notebook, bg="#242933")
         self.tab_month = tk.Frame(self.notebook, bg="#242933")
         self.tab_blocker = tk.Frame(self.notebook, bg="#242933")
 
-        self.notebook.add(self.tab_today, text=" 今日任务 (Tasklist) ")
-        self.notebook.add(self.tab_week, text=" 本周阶段 (Phase) ")
-        self.notebook.add(self.tab_month, text=" 本月目标 (Milestone) ")
-        self.notebook.add(self.tab_blocker, text=" ⚠️ 阻塞点与决策树 ")
+        self.notebook.add(self.tab_today, text=" 今日 (Tasklist) ")
+        self.notebook.add(self.tab_week, text=" 本周 (Phase) ")
+        self.notebook.add(self.tab_month, text=" 本月 (Milestone) ")
+        self.notebook.add(self.tab_blocker, text=" ⚠️ 阻塞树 ")
 
         self.listboxes = {}
         for level, tab in [
@@ -143,26 +151,31 @@ class AgentTomatoApp:
         ]:
             lb = tk.Listbox(tab, bg="#2E3440", fg="#ECEFF4", selectbackground="#4C566A",
                             font=("Helvetica", 10), relief=tk.FLAT, bd=0)
-            lb.pack(fill=tk.BOTH, expand=True, padx=6, pady=6)
+            lb.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
             self.listboxes[level] = lb
 
         # === 底部：语音 / 自然语言极简对话 Dock ===
         dock_frame = tk.Frame(self.root, bg="#2E3440", height=48)
-        dock_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=12, pady=(0, 10))
+        dock_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=10, pady=(0, 8))
 
-        tk.Label(dock_frame, text="🎙️ 对话倾诉口:", font=("Helvetica", 10, "bold"), fg="#88C0D0", bg="#2E3440").pack(side=tk.LEFT, padx=(12, 6), pady=8)
+        tk.Label(dock_frame, text="🎙️ 对话倾诉口:", font=("Helvetica", 10, "bold"), fg="#88C0D0", bg="#2E3440").pack(side=tk.LEFT, padx=(10, 4), pady=6)
 
         self.dock_entry = tk.Entry(dock_frame, font=("Helvetica", 11), bg="#3B4252", fg="#ECEFF4",
                                    insertbackground="#ECEFF4", relief=tk.FLAT)
-        self.dock_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=6, pady=8)
+        self.dock_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, pady=6)
         self.dock_entry.bind("<Return>", lambda e: self._on_intake_submit())
 
-        submit_btn = tk.Button(dock_frame, text="整理分拣 ⏎", font=("Helvetica", 10, "bold"),
+        submit_btn = tk.Button(dock_frame, text="智能分拣 ⏎", font=("Helvetica", 10, "bold"),
                                bg="#81A1C1", fg="#2E3440", relief=tk.FLAT, command=self._on_intake_submit)
-        submit_btn.pack(side=tk.RIGHT, padx=10, pady=8)
+        submit_btn.pack(side=tk.RIGHT, padx=8, pady=6)
+
+    def toggle_always_on_top(self):
+        self.always_on_top = not self.always_on_top
+        self.root.attributes("-topmost", self.always_on_top)
+        status_str = "开" if self.always_on_top else "关"
+        self.pin_btn.config(text=f"📌 悬浮置顶: {status_str}", bg="#5E81AC" if self.always_on_top else "#4C566A")
 
     def _init_default_data(self):
-        # 若看板为空，初始化用户原始需求作为样板
         if not self.board.get_all_items():
             self.board.add_item(HorizonLevel.TODAY, "和 Agent 对齐 Game Idea (每10分钟去 WorkBuddy Check 一次)", status=ItemStatus.IN_PROGRESS)
             self.board.add_item(HorizonLevel.WEEK, "跑通桌面端番茄钟 MVP 闭环", status=ItemStatus.PENDING)
@@ -183,14 +196,14 @@ class AgentTomatoApp:
     def toggle_board_panel(self):
         if self.compact_mode:
             self.right_board_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
-            self.toggle_btn.config(text="⇄ 折叠看板")
+            self.toggle_btn.config(text="⇄ 看板")
             self.compact_mode = False
-            self.root.geometry("880x620")
+            self.root.geometry("880x640")
         else:
             self.right_board_frame.pack_forget()
-            self.toggle_btn.config(text="⇄ 展开看板")
+            self.toggle_btn.config(text="⇄ 看板")
             self.compact_mode = True
-            self.root.geometry("380x560")
+            self.root.geometry("340x520")
 
     def _toggle_timer(self):
         if self.timer.state in (TimerState.IDLE, TimerState.PAUSED):
@@ -203,9 +216,9 @@ class AgentTomatoApp:
 
     def _reset_timer(self):
         self.timer.reset()
-        self.start_btn.config(text="▶ 开始专注", bg="#A3BE8C")
+        self.start_btn.config(text="▶ 开始", bg="#A3BE8C")
         self.time_display.config(text="25:00")
-        self.status_badge.config(text="IDLE · 等待开工", bg="#2E3440")
+        self.status_badge.config(text="IDLE · 待命", bg="#2E3440")
 
     def _on_timer_event(self, event: TimerEvent, payload: dict):
         if event == TimerEvent.ON_TICK:
@@ -216,7 +229,6 @@ class AgentTomatoApp:
             st = payload["state"]
             self.root.after(0, lambda: self.status_badge.config(text=f"{st.value}"))
         elif event == TimerEvent.ON_INTERVAL_CHECK:
-            # 10 分钟锚点事件！
             self.root.after(0, self._handle_interval_check, payload)
         elif event == TimerEvent.ON_SESSION_COMPLETE:
             count = self.timer.completed_pomodoros
@@ -226,7 +238,6 @@ class AgentTomatoApp:
     def _handle_interval_check(self, payload: dict):
         elapsed = payload.get("elapsed_minutes", 10)
         self.voice.speak(f"节拍提醒：专注已进行 {elapsed} 分钟。请看一眼 WorkBuddy，对齐最新的创意或任务。")
-        # 弹窗询问满意度
         res = messagebox.askyesno(
             "🤖 Agent 协同节拍 (10min 检查)",
             f"已专注 {elapsed} 分钟！\n\n请前往 WorkBuddy 检查 Agent 当前产出：\n对当下的结果满意吗？\n\n- 点击【是】：沉淀该想法并标记推进\n- 点击【否】：通知 Agent 继续脑暴"
@@ -249,25 +260,45 @@ class AgentTomatoApp:
             total_pomodoros_today=self.timer.completed_pomodoros
         )
         self.voice.speak(brief.spoken_script)
-        messagebox.showinfo(brief.title, f"{brief.markdown_summary}\n\n🎙️ 口播解说：\n{brief.spoken_script}")
+        messagebox.showinfo(brief.title, f"{brief.markdown_summary}\n\n🎙️ 语音播报文稿：\n{brief.spoken_script}")
 
     def _on_intake_submit(self):
         text = self.dock_entry.get().strip()
         if not text:
             return
         result = self.parser.parse(text)
-        item = self.board.add_item(result.suggested_level, result.clean_title, status=ItemStatus.IN_PROGRESS)
-        
-        if result.has_agent_blocker:
-            self.board.add_item(HorizonLevel.BLOCKER, result.blocker_description, status=ItemStatus.WAITING_AGENT)
 
-        if result.interval_check_minutes:
-            self.timer.interval_check_minutes = result.interval_check_minutes
-            self.cadence_lbl.config(text=f"⏳ Agent 节拍: 每 {result.interval_check_minutes}min 检查一次")
+        # 弹窗让人二次确认解析分类与归属（人类在环，避免错误分类）
+        category_cn = {
+            "MORNING_ROUTINE": "晨间习惯 · 人体操作手册",
+            "SLEEP_ROUTINE": "夜间哄睡 · 放松助眠",
+            "WORK_FOCUS": "日常工作专注",
+            "AGENT_COLLAB": "Agent 协同与脑暴"
+        }.get(result.category, "标准任务")
 
-        self.dock_entry.delete(0, tk.END)
-        self._refresh_board_ui()
-        self.voice.speak(f"已为你整理并归入看板，节拍器已就绪。")
+        confirm_msg = (
+            f"Agent 意图分析已完成，请确认是否入库：\n\n"
+            f"• 原始倾诉: {result.original_text}\n"
+            f"• 提取标题: {result.clean_title}\n"
+            f"• 智能识别类别: {category_cn}\n"
+            f"• 建议看板归属: {result.suggested_level.value}\n"
+            f"• 节拍器设定: 每 {result.interval_check_minutes or 10} 分钟检查一次\n\n"
+            f"点击【确定】写入看板并应用节拍，点击【取消】重新编辑。"
+        )
+
+        if messagebox.askokcancel("🤖 Agent 任务智能分类确认", confirm_msg):
+            item = self.board.add_item(result.suggested_level, result.clean_title, status=ItemStatus.IN_PROGRESS)
+            
+            if result.has_agent_blocker:
+                self.board.add_item(HorizonLevel.BLOCKER, result.blocker_description, status=ItemStatus.WAITING_AGENT)
+
+            if result.interval_check_minutes:
+                self.timer.interval_check_minutes = result.interval_check_minutes
+                self.cadence_lbl.config(text=f"⏳ Agent 节拍: 每 {result.interval_check_minutes}min 检查")
+
+            self.dock_entry.delete(0, tk.END)
+            self._refresh_board_ui()
+            self.voice.speak("已确认分类，任务已归档至看板，节拍器已就绪。")
 
     def _ticker_loop(self):
         while self.running:

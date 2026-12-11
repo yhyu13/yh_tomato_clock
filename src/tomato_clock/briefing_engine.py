@@ -4,10 +4,12 @@ from typing import Optional
 from .board_engine import BoardEngine, HorizonLevel, ItemStatus
 
 class BriefingType(str, Enum):
-    HOURLY = "HOURLY"       # 整点报 / 每小时小结
-    MORNING = "MORNING"     # 上午报 (11:30 阶段小结)
-    NOON = "NOON"           # 中午报 (14:00 午后开工重点)
-    EVENING = "EVENING"     # 晚报 (18:30 收官盘点)
+    HOURLY = "HOURLY"             # 整点报 / 每小时小结
+    MORNING = "MORNING"           # 上午报 (11:30 阶段小结)
+    NOON = "NOON"                 # 中午报 (14:00 午后开工重点)
+    EVENING = "EVENING"           # 晚报 (18:30 收官盘点)
+    MORNING_HABIT = "MORNING_HABIT" # 晨间习惯 · 人体操作手册
+    SLEEP_SOOTHE = "SLEEP_SOOTHE"   # 夜间哄睡 · 减压助眠
 
 @dataclass
 class BriefingContent:
@@ -77,7 +79,7 @@ class BriefingEngine:
             if blockers:
                 speech += f" 优先解除卡点：{blockers[0].title}。"
 
-        else:  # EVENING
+        elif brief_type == BriefingType.EVENING:
             title = "🌙 晚间复盘晚报"
             md_lines = [
                 f"### {title}",
@@ -90,6 +92,33 @@ class BriefingEngine:
                 speech += f" 遗留阻塞点还有 {len(blockers)} 项，已沉淀入决策库，明早继续攻坚。"
             else:
                 speech += " 所有阻塞点清零，战果辉煌！"
+
+        elif brief_type == BriefingType.MORNING_HABIT:
+            title = "🧘 晨间习惯 · 人体操作手册"
+            md_lines = [
+                f"### {title}",
+                "- **生物钟校准**: 晨起饮水 300ml，激活肠胃代谢",
+                "- **神经系统激活**: 远眺自然光 3 分钟，深呼吸 5 次",
+                "- **体态对齐**: 伸展脊椎与颈肩，远离久坐损伤",
+                "- **今日首要心流**: 明确本日唯一最重要的必达事项"
+            ]
+            speech = "晨间人体操作手册启动：请温水饮水三百毫升，让身体机能自然苏醒。远眺自然光，伸展脊椎，对齐今日最重要的唯一心流。"
+
+        elif brief_type == BriefingType.SLEEP_SOOTHE:
+            title = "✨ 夜间哄睡 · 减压助眠通道"
+            md_lines = [
+                f"### {title}",
+                "- **思维卸载**: 今日工作已安全结项封存，无需思虑",
+                "- **环境降噪**: 调暗光线，放下手机与屏幕",
+                "- **白噪音与呼吸**: 4-7-8 节律呼吸，全身肌肉渐进式放松",
+                "- **明日交接**: 无论有多少未完之事，明天是全新的一天"
+            ]
+            speech = "夜间哄睡播报：今日的工作和决策已安全归档，请彻底卸下思虑。放下手机，闭上双眼，跟随呼吸放慢心跳，安心入眠。"
+
+        else:
+            title = "📢 节律通报"
+            md_lines = [f"### {title}", "节律更新"]
+            speech = "节律已更新。"
 
         return BriefingContent(
             brief_type=brief_type,

@@ -209,3 +209,14 @@ bash scripts/new-slice.sh <slice-name> [base]   # 唯一写操作是 git worktre
 
 ### 验证者独立性
 - 验证者不得是实现者。Verifier 必须在独立上下文运行，严禁自检代替独立验证。
+
+## Agent 协作与全栈工作台规范 (Project Spec Alignment)
+
+### 1. 软件交付边界与核心定位
+- **悬浮与极简**：支持一键在全功能看板与置顶极简悬浮窗之间无缝切换。
+- **吃掉死清单**：拒绝孤立便签，通过日(Tasklist)、周(Phase)、月(Milestone)、阻塞树(Blocker)四级吞吐看板承载人机协作。
+- **人机在环二次确认**：输入口模糊推断的任务分类（晨间习惯、工作专注、哄睡、Agent协同）入库前必须经人类弹窗二次确认。
+- **高质量语音网络播报**：优先采用 `edge-tts` 高清普通话，异常时降级至系统级本地语音引擎。
+
+### 2. 人类与 Agent 交互标准提示词
+参见 [WORKBENCH.md](WORKBENCH.md) 中的 Prompt Pro 模板库。

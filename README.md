@@ -1,71 +1,47 @@
-# Agent Template Repo — 多 Agent 协作治理版
+# 🍅 Agent Tomato Clock (智能节拍番茄钟)
 
-<!-- TODO(agent): 本 README 是骨架。复制本模板到新项目后，由 agent 补齐：
-     1) 项目一句话介绍（是什么、给谁用、当前阶段）；
-     2) Quickstart（clone 后到能跑起来的最小命令序列）；
-     3) 指向 AGENTS.md / docs/ 的导航表；
-     4) License 名称（与 LICENSE 文件一致）。
-     补完删除本 TODO 块。在模板仓库自身中使用时保持骨架不动。 -->
+> **Agent 时代的个人节拍器 · 吃掉死清单 · 沉淀阻塞点**  
+> 一款融合了**传统极简番茄钟外形**、**四级任务吞吐看板**、**Edge-TTS 智能语音播报**与**每 10 分钟对齐一次 Agent 节拍**的跨平台桌面应用。
 
-多 agent 并行改一个 GitHub 仓的模板：issue → 切片 → worktree → 独立评审 → 绿黄红分级 → 证据合并，
-外加**文档引用可达性**这道常驻闸门。
+---
 
-## 装了什么（与基础模板的差别）
+## 🌟 核心特性
 
-| feature | 解决什么 |
-|---|---|
-| **R1 合并前冲突与基线检查** | 合并前跑一次只读脚本：主线脏检查（staged/unstaged/untracked 三类计数）、`merge-tree` 非破坏性试算、基线包含检查、本地与远端同步；输出 `SAFE_TO_MERGE` + `CHECK_TIMESTAMP` + `MAIN_HEAD`，**TTL 10 分钟** |
-| **R2 默认分支与停止条件** | 不在默认分支、user 又没说清楚时，agent 必须停下来问，而不是"先写着回头再改" |
-| **R3 issue 纪律** | 5 类事件各发一条进度评论；issue 只能由 user 关 |
-| **R4 单 issue 多切片多 worktree** | 每切片 = 1 worktree + 1 分支 + 1 PR；独占范围在 issue 里**机读登记**，越界由 `ownership-check` 拦 |
-| **R5 绿黄红分级与授权** | 绿=agent 自动合、黄=要 user 批准、红=只有 admin 执行；**独立上下文 reviewer** 出 `GRADE=` 块；只升不降、评级随 push 失效 |
-| **pr-gate 5 道机器闸门** | commit-lint / ownership-check / syntax / template-check / **refs-check**——每个都**真跑命令**，不从 PR 正文里 grep 结论 |
-| **文档引用可达性检查** | `scripts/check-refs.py`：路径、md 锚点、`file:line` 越界；`../` 按**仓内相对层级**解析（换 checkout 深度结论不变）；首段拼错会报；`.refcheck-ignore` 只登记外部仓路径与已登记待产出的物料 |
-| **引用检查归属分级** | 可达性=机器查；内容相符=独立 reviewer 判；跨正本口径=评审回路 + 正本单一化 |
-| **4 个常驻 skill** | truth-seeking-research（求真）、prompt-pro（提纲）、skill-distill（沉淀）、hackathon-pitch-pipeline（黑客松交付流水线） |
-| **沉淀 inbox** | agent 学到的坑写 `.agent/inbox/`，人审后合入 AGENTS.md；agent 不直接改 AGENTS.md |
+- 🎯 **经典番茄钟 + 悬浮置顶**：保留大字倒计时与极简专注体验，支持一键窗口置顶（Always on Top）与一键折叠为极简小圆盘。
+- 📋 **吃掉传统死清单（三合一）**：内置日 (Tasklist)、周 (Phase)、月 (Milestone)、阻塞树 (Blockers) 四级看板，告别孤立便签。
+- 🎙️ **对话倾诉口与 AST 模糊分拣**：随口打入一句话，系统自动识别任务类型（晨间习惯、工作专注、哄睡、Agent 协同）与时间节拍，弹窗供人类二次确认。
+- 📢 **Edge-TTS 周期简报与生理节律**：
+  - 整点小结、上午战报、午后指南、晚报盘点。
+  - **晨间习惯提醒**（人体操作手册：温水代谢、远眺、脊椎拉伸、首要心流对齐）。
+  - **夜间哄睡程序**（思维安全卸载、放下屏幕、平缓助眠引导）。
+- ⏳ **Agent 10 分钟对齐节拍器**：专注过程中，每 10 分钟自动语音提醒去 WorkBuddy Check 一次脑暴进展，满意沉淀，不满意继续探索。
 
-## 快速开始
+---
 
+## 🚀 快速开始
+
+### 1. 安装依赖
 ```bash
-git clone <this-repo> my-project && cd my-project
-git checkout -b feat/<slice>                      # 或用 scripts/new-slice.sh
-bash scripts/new-slice.sh <slice-name> main        # 建 worktree + 分支
-# 改完后：
-python scripts/check-refs.py --all                 # 引用可达性
-bash scripts/pr-grade.sh --pr <N>                  # 机判
-bash scripts/pre-merge-check.sh origin/feat/<slice> main   # R1
+pip install edge-tts
 ```
 
-CI 需要 GitHub Actions；`dev-sync.yml` 维护一个 `dev` 稳定分支，不需要就删掉。
+### 2. 启动应用
+```bash
+python3 run.py
+```
 
-## 复制后必改清单
+### 3. 运行测试
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-| 位置 | 动作 |
-|---|---|
-| `AGENTS.md` 所有 `<占位符>` | TODO(agent): 按项目实际填写；不需要的小节整节删 |
-| `.agent-gate.conf` | TODO(agent): 填本项目的治理面清单、默认 issue、分支与工作树前缀 |
-| `docs/GIT_WORKFLOW.md` 的 `<...>` 段 | TODO(agent): 换成真实命令与脚本名 |
-| `README.md` 本块 | TODO(agent): 补齐后删除 |
-| `LICENSE` | TODO(agent): 确定许可证后替换占位（见文件内说明） |
-| `.github/CODEOWNERS` | TODO(agent): 填入真实文件所有权表 |
-| `.github/workflows/pr-gate.yml` | TODO(agent): 保留 5 道闸门；按项目补 lint/test job |
-| `docs/REVIEW.md` / `docs/TESTING.md` | fill later on demand：有真实 review/test 实践后再填 |
+---
 
-## 结构
+## 📚 详细文档导航
 
-- `AGENTS.md` — agent 行为规范（R1~R5、硬红线、合并闸门、引用检查归属、沉淀纪律）。`CLAUDE.md` 只做 `@AGENTS.md` 导入。
-- `docs/GIT_WORKFLOW.md` — 全流程操作手册；`docs/REVIEW.md`（reviewer 清单与分级）、`docs/TESTING.md`（验证分级）按需填。
-- `scripts/` — `pre-merge-check.sh`（R1）、`new-slice.sh`（切片/worktree）、`pr-grade.sh`（R5 机判 + 5 个子检查）、`check-refs.py`（引用可达性）。
-- `.github/workflows/` — `pr-gate.yml`（每 PR 5 道闸门）、`dev-sync.yml`（main → dev 自动同步）。
-- `.github/` — PR 模板（6 小节 + pre-merge 三件套）、issue 契约表单（含切片表与机读独占登记）、CODEOWNERS。
-- `.agent-gate.conf` — 项目相关判定参数（治理面清单可配置，但**自保护**：它自己也在治理面里）。
-- `.refcheck-ignore` — 引用忽略清单（外部仓路径 / 已登记待产出的物料）。
-- `.claude/skills/` — 四个常驻 skill。
-- `.agent/inbox/` — agent 产出的候选沉淀，人审后合入；agent 不直接改 AGENTS.md。
-
-## 占位标记约定（全仓库通用）
-
-- `TODO(agent)`：留给 agent 按上下文填，填完删标记。
-- `fill later on demand`：文件先给骨架，出现真实实践再填。
-- `DELETED-ON-PURPOSE`：故意不提供的内容，就地留一行说明，防止后续会话误补。
+- 📖 [用户使用手册 (USER_MANUAL.md)](USER_MANUAL.md)
+- 🛠️ [技术架构手册 (TECHNICAL_MANUAL.md)](TECHNICAL_MANUAL.md)
+- 🤝 [交接与运维指南 (HANDOFF.md)](HANDOFF.md)
+- 📊 [进度跟踪看板与提示词库 (WORKBENCH.md)](WORKBENCH.md)
+- 📖 [领域词汇表 (GLOSSARY.md)](GLOSSARY.md)
+- 🤖 [Agent 治理与门禁规范 (AGENTS.md)](AGENTS.md)
