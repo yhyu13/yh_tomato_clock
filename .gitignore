@@ -12,3 +12,5 @@
 __pycache__/
 build/
 node_modules/
+.scratch/audio/
+.scratch/board_data.json
