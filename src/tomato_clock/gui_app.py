@@ -9,13 +9,14 @@ from .board_engine import BoardEngine, HorizonLevel, ItemStatus
 from .briefing_engine import BriefingEngine, BriefingType
 from .voice_service import VoiceService
 from .intake_parser import IntakeParser
+from .idea_rotator import IdeaRotator, PersonaProfile
 
 class AgentTomatoApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("🍅 Agent Tomato Clock · 悬浮番茄钟与全栈工作台")
-        self.root.geometry("880x640")
-        self.root.minsize(360, 480)
+        self.root.title("🍅 Agent Tomato Clock · 悬浮番茄钟与灵感工作台")
+        self.root.geometry("920x660")
+        self.root.minsize(380, 500)
 
         # 核心引擎实例化
         self.timer = TimerEngine(focus_minutes=25, short_break_minutes=5, interval_check_minutes=10)
@@ -23,6 +24,7 @@ class AgentTomatoApp:
         self.briefing = BriefingEngine(self.board)
         self.voice = VoiceService()
         self.parser = IntakeParser()
+        self.rotator = IdeaRotator()
 
         # 界面状态
         self.compact_mode = False
@@ -38,7 +40,7 @@ class AgentTomatoApp:
         self.ticker_thread.start()
 
     def _setup_ui(self):
-        # 暗色工业流风格
+        # 暗色极客/工业流风格
         self.root.configure(bg="#1E1E24")
         style = ttk.Style()
         style.theme_use("clam")
@@ -62,6 +64,8 @@ class AgentTomatoApp:
         btn_box = tk.Frame(top_bar, bg="#2E3440")
         btn_box.pack(side=tk.RIGHT, padx=10)
 
+        tk.Button(btn_box, text="💡 每日灵感", bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
+                  command=self._show_idea_carousel_dialog).pack(side=tk.LEFT, padx=3)
         tk.Button(btn_box, text="🧘 晨间习惯", bg="#434C5E", fg="#A3BE8C", relief=tk.FLAT,
                   command=lambda: self.trigger_briefing(BriefingType.MORNING_HABIT)).pack(side=tk.LEFT, padx=3)
         tk.Button(btn_box, text="📢 整点", bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
@@ -75,24 +79,24 @@ class AgentTomatoApp:
                                     command=self.toggle_board_panel)
         self.toggle_btn.pack(side=tk.LEFT, padx=6)
 
-        # 主工作区：左侧经典番茄钟 + 右侧四级吞吐看板
+        # 主工作区：左侧传统番茄钟 + 右侧四级吞吐看板
         self.main_container = tk.Frame(self.root, bg="#1E1E24")
         self.main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
 
         # === 左侧：传统经典圆形/倒计时番茄钟 ===
-        self.left_pomo_frame = tk.Frame(self.main_container, bg="#242933", width=330, relief=tk.GROOVE, bd=1)
+        self.left_pomo_frame = tk.Frame(self.main_container, bg="#242933", width=340, relief=tk.GROOVE, bd=1)
         self.left_pomo_frame.pack(side=tk.LEFT, fill=tk.BOTH, padx=(0, 8), expand=False)
         self.left_pomo_frame.pack_propagate(False)
 
         pomo_title = tk.Label(self.left_pomo_frame, text="专注时钟盘", font=("Helvetica", 11, "bold"), fg="#D8DEE9", bg="#242933")
-        pomo_title.pack(pady=(12, 4))
+        pomo_title.pack(pady=(10, 2))
 
         self.status_badge = tk.Label(self.left_pomo_frame, text="IDLE · 待命", font=("Helvetica", 10), fg="#A3BE8C", bg="#2E3440", padx=10, pady=3)
-        self.status_badge.pack(pady=3)
+        self.status_badge.pack(pady=2)
 
         # 核心数字倒计时
         self.time_display = tk.Label(self.left_pomo_frame, text="25:00", font=("Helvetica", 42, "bold"), fg="#ECEFF4", bg="#242933")
-        self.time_display.pack(pady=(12, 8))
+        self.time_display.pack(pady=(8, 6))
 
         # 10 分钟 Agent 节拍指示器
         self.cadence_lbl = tk.Label(self.left_pomo_frame, text="⏳ Agent 节拍: 每 10min 检查", font=("Helvetica", 9), fg="#81A1C1", bg="#242933")
@@ -100,11 +104,11 @@ class AgentTomatoApp:
 
         # 番茄计数
         self.count_lbl = tk.Label(self.left_pomo_frame, text="今日完成: 0 个番茄", font=("Helvetica", 9), fg="#EBCB8B", bg="#242933")
-        self.count_lbl.pack(pady=4)
+        self.count_lbl.pack(pady=3)
 
         # 控制按钮
         pomo_ctrl = tk.Frame(self.left_pomo_frame, bg="#242933")
-        pomo_ctrl.pack(pady=10)
+        pomo_ctrl.pack(pady=8)
 
         self.start_btn = tk.Button(pomo_ctrl, text="▶ 开始", font=("Helvetica", 11, "bold"), bg="#A3BE8C", fg="#2E3440",
                                    width=8, relief=tk.FLAT, command=self._toggle_timer)
@@ -117,7 +121,25 @@ class AgentTomatoApp:
         # 模拟“立即去 WorkBuddy Check 一次”按钮
         check_now_btn = tk.Button(self.left_pomo_frame, text="🔍 立即与 Agent 对齐 Check", font=("Helvetica", 10),
                                   bg="#88C0D0", fg="#2E3440", relief=tk.FLAT, command=self._manual_check_agent)
-        check_now_btn.pack(pady=(10, 0), padx=16, fill=tk.X)
+        check_now_btn.pack(pady=(6, 0), padx=14, fill=tk.X)
+
+        # 灵感卡片快速轮转条 (Mini Carousel Box)
+        idea_box = tk.LabelFrame(self.left_pomo_frame, text="💡 正在轮转的灵感池", fg="#EBCB8B", bg="#242933", font=("Helvetica", 9))
+        idea_box.pack(fill=tk.BOTH, expand=True, padx=12, pady=(10, 8))
+
+        self.mini_idea_title = tk.Label(idea_box, text="", font=("Helvetica", 9, "bold"), fg="#88C0D0", bg="#242933", wraplength=290, justify=tk.LEFT)
+        self.mini_idea_title.pack(anchor="w", padx=6, pady=(4, 2))
+
+        self.mini_idea_hook = tk.Label(idea_box, text="", font=("Helvetica", 8), fg="#D8DEE9", bg="#242933", wraplength=290, justify=tk.LEFT)
+        self.mini_idea_hook.pack(anchor="w", padx=6, pady=2)
+
+        idea_btn_bar = tk.Frame(idea_box, bg="#242933")
+        idea_btn_bar.pack(fill=tk.X, padx=6, pady=4)
+
+        tk.Button(idea_btn_bar, text="⇄ 换一个", font=("Helvetica", 8), bg="#434C5E", fg="#ECEFF4", relief=tk.FLAT,
+                  command=self._next_idea_carousel).pack(side=tk.LEFT)
+        tk.Button(idea_btn_bar, text="✨ 脑暴新灵感", font=("Helvetica", 8), bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
+                  command=self._brainstorm_new_idea).pack(side=tk.RIGHT)
 
         # === 右侧：四级看板与阻塞点区 ===
         self.right_board_frame = tk.Frame(self.main_container, bg="#242933", relief=tk.GROOVE, bd=1)
@@ -169,6 +191,49 @@ class AgentTomatoApp:
                                bg="#81A1C1", fg="#2E3440", relief=tk.FLAT, command=self._on_intake_submit)
         submit_btn.pack(side=tk.RIGHT, padx=8, pady=6)
 
+    def _update_mini_carousel(self):
+        curr = self.rotator.current_idea()
+        self.mini_idea_title.config(text=curr.title)
+        self.mini_idea_hook.config(text=f"【玩法钩子】{curr.hook}")
+
+    def _next_idea_carousel(self):
+        self.rotator.next_idea()
+        self._update_mini_carousel()
+
+    def _brainstorm_new_idea(self):
+        # 模拟调用 DeepSeek/搜索知识库扩充点子池
+        new_idea = self.rotator.generate_idea_slice(
+            persona=PersonaProfile(),
+            query_hint="迷宫典当 + 肉鸽黑市",
+            mock_mode=True
+        )
+        self._update_mini_carousel()
+        self.voice.speak(f"已为你脑暴新的点子切片：{new_idea.title}")
+        messagebox.showinfo("💡 新灵感切片已生成", f"【标题】: {new_idea.title}\n\n【核心玩法】: {new_idea.hook}\n\n【MVP循环】:\n" + "\n".join(new_idea.mvp_loop))
+
+    def _show_idea_carousel_dialog(self):
+        curr = self.rotator.current_idea()
+        msg = (
+            f"【灵感详情】\n"
+            f"标题: {curr.title}\n"
+            f"品类: {curr.genre}\n"
+            f"核心钩子: {curr.hook}\n"
+            f"受众画像: {curr.audience_persona}\n\n"
+            f"【MVP 三步闭环】:\n" + "\n".join(curr.mvp_loop) + "\n\n"
+            f"状态: {curr.status}\n"
+            f"你可以选择：\n"
+            f"• 【满意】: 沉淀至今日任务或排期库\n"
+            f"• 【下一个】: 轮转查看下一个 Idea"
+        )
+        res = messagebox.askyesno("💡 Game Idea 灵感切片", msg + "\n\n是否对这个灵感满意并沉淀？")
+        if res:
+            self.rotator.accept_current("满意并沉淀入库")
+            self.board.add_item(HorizonLevel.TODAY, f"沉淀灵感: {curr.title}", status=ItemStatus.DONE)
+            self._refresh_board_ui()
+            self.voice.speak("灵感已安全沉淀至今日成果。")
+        else:
+            self._next_idea_carousel()
+
     def toggle_always_on_top(self):
         self.always_on_top = not self.always_on_top
         self.root.attributes("-topmost", self.always_on_top)
@@ -182,6 +247,7 @@ class AgentTomatoApp:
             self.board.add_item(HorizonLevel.MONTH, "实现人机协同多 Agent 自动化节律体系", status=ItemStatus.PENDING)
             self.board.add_item(HorizonLevel.BLOCKER, "等待 Agent 脑暴满意的 Game Idea (不满则继续)", status=ItemStatus.WAITING_AGENT)
         self._refresh_board_ui()
+        self._update_mini_carousel()
 
     def _refresh_board_ui(self):
         for level, lb in self.listboxes.items():
@@ -198,12 +264,12 @@ class AgentTomatoApp:
             self.right_board_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
             self.toggle_btn.config(text="⇄ 看板")
             self.compact_mode = False
-            self.root.geometry("880x640")
+            self.root.geometry("920x660")
         else:
             self.right_board_frame.pack_forget()
             self.toggle_btn.config(text="⇄ 看板")
             self.compact_mode = True
-            self.root.geometry("340x520")
+            self.root.geometry("360x520")
 
     def _toggle_timer(self):
         if self.timer.state in (TimerState.IDLE, TimerState.PAUSED):
@@ -237,17 +303,29 @@ class AgentTomatoApp:
 
     def _handle_interval_check(self, payload: dict):
         elapsed = payload.get("elapsed_minutes", 10)
-        self.voice.speak(f"节拍提醒：专注已进行 {elapsed} 分钟。请看一眼 WorkBuddy，对齐最新的创意或任务。")
-        res = messagebox.askyesno(
-            "🤖 Agent 协同节拍 (10min 检查)",
-            f"已专注 {elapsed} 分钟！\n\n请前往 WorkBuddy 检查 Agent 当前产出：\n对当下的结果满意吗？\n\n- 点击【是】：沉淀该想法并标记推进\n- 点击【否】：通知 Agent 继续脑暴"
+        curr = self.rotator.current_idea()
+        self.voice.speak(f"节拍提醒：专注已进行 {elapsed} 分钟。请核对最新灵感切片：{curr.title}")
+        
+        prompt_text = (
+            f"已专注 {elapsed} 分钟！\n\n"
+            f"【Agent 最新切片】:\n{curr.title}\n"
+            f"玩法钩子: {curr.hook}\n"
+            f"受众画像: {curr.audience_persona}\n\n"
+            f"请裁决：\n"
+            f"- 点击【是】：满意，沉淀该想法并标记推进\n"
+            f"- 点击【否】：不满意，通知 Agent 继续脑暴下一个"
         )
+        res = messagebox.askyesno("🤖 Agent 协同节拍 (10min 检查)", prompt_text)
         if res:
-            self.board.add_item(HorizonLevel.TODAY, f"沉淀已认可的成果 (第{elapsed}分钟对齐)", status=ItemStatus.DONE)
+            self.rotator.accept_current("10min对齐满意")
+            self.board.add_item(HorizonLevel.TODAY, f"沉淀已认可灵感: {curr.title}", status=ItemStatus.DONE)
             self.voice.speak("太棒了！已为你沉淀该成果。")
         else:
-            self.board.add_item(HorizonLevel.BLOCKER, f"第{elapsed}分钟反馈不满意，Agent 继续探索中", status=ItemStatus.WAITING_AGENT)
-            self.voice.speak("已记录。Agent 会继续深度脑暴与探索。")
+            self.rotator.reject_current("10min对齐打回")
+            self.rotator.next_idea()
+            self._update_mini_carousel()
+            self.board.add_item(HorizonLevel.BLOCKER, f"第{elapsed}分钟反馈打回，Agent 继续脑暴新 Idea", status=ItemStatus.WAITING_AGENT)
+            self.voice.speak("已记录打回。已为你切换至下一个脑暴候选。")
         self._refresh_board_ui()
 
     def _manual_check_agent(self):
@@ -268,7 +346,6 @@ class AgentTomatoApp:
             return
         result = self.parser.parse(text)
 
-        # 弹窗让人二次确认解析分类与归属（人类在环，避免错误分类）
         category_cn = {
             "MORNING_ROUTINE": "晨间习惯 · 人体操作手册",
             "SLEEP_ROUTINE": "夜间哄睡 · 放松助眠",
