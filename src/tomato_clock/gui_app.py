@@ -10,11 +10,13 @@ from .briefing_engine import BriefingEngine, BriefingType
 from .voice_service import VoiceService
 from .intake_parser import IntakeParser
 from .idea_rotator import IdeaRotator, PersonaProfile
+from .fancy_themes import THEMES, GUITheme, get_theme
 
 class AgentTomatoApp:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, auto_start_ticker: bool = True, theme_id: str = "liquid_glass"):
         self.root = root
-        self.root.title("🍅 Agent Tomato Clock · 悬浮番茄钟与灵感工作台")
+        self.current_theme: GUITheme = get_theme(theme_id)
+        self.root.title(f"🍅 Agent Tomato Clock · {self.current_theme.name}")
         self.root.geometry("920x660")
         self.root.minsize(380, 500)
 
@@ -34,10 +36,12 @@ class AgentTomatoApp:
         self._setup_ui()
         self._init_default_data()
 
-        # 启动后台秒级时钟驱动
-        self.running = True
-        self.ticker_thread = threading.Thread(target=self._ticker_loop, daemon=True)
-        self.ticker_thread.start()
+        # 启动后台秒级时钟驱动（支持测试/录制模式禁用后台线程）
+        self.running = auto_start_ticker
+        self.ticker_thread = None
+        if auto_start_ticker:
+            self.ticker_thread = threading.Thread(target=self._ticker_loop, daemon=True)
+            self.ticker_thread.start()
 
     def _setup_ui(self):
         # 暗色极客/工业流风格
@@ -49,19 +53,19 @@ class AgentTomatoApp:
         style.configure("TButton", font=("Helvetica", 10, "bold"), background="#3B4252", foreground="#ECEFF4")
 
         # 顶部工具栏
-        top_bar = tk.Frame(self.root, bg="#2E3440", height=42)
-        top_bar.pack(fill=tk.X, side=tk.TOP)
+        self.top_bar = tk.Frame(self.root, bg="#2E3440", height=42)
+        self.top_bar.pack(fill=tk.X, side=tk.TOP)
 
-        title_lbl = tk.Label(top_bar, text="🍅 AGENT TOMATO", font=("Helvetica", 12, "bold"), fg="#88C0D0", bg="#2E3440")
+        title_lbl = tk.Label(self.top_bar, text="🍅 AGENT TOMATO", font=("Helvetica", 12, "bold"), fg="#88C0D0", bg="#2E3440")
         title_lbl.pack(side=tk.LEFT, padx=12, pady=8)
 
         # 悬浮置顶切换按钮
-        self.pin_btn = tk.Button(top_bar, text="📌 悬浮置顶: 关", bg="#4C566A", fg="#ECEFF4", relief=tk.FLAT,
+        self.pin_btn = tk.Button(self.top_bar, text="📌 悬浮置顶: 关", bg="#4C566A", fg="#ECEFF4", relief=tk.FLAT,
                                  command=self.toggle_always_on_top)
         self.pin_btn.pack(side=tk.LEFT, padx=4)
 
         # 简报与专项习惯播报按钮组
-        btn_box = tk.Frame(top_bar, bg="#2E3440")
+        btn_box = tk.Frame(self.top_bar, bg="#2E3440")
         btn_box.pack(side=tk.RIGHT, padx=10)
 
         tk.Button(btn_box, text="💡 每日灵感", bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
@@ -75,9 +79,24 @@ class AgentTomatoApp:
         tk.Button(btn_box, text="✨ 哄睡", bg="#434C5E", fg="#B48EAD", relief=tk.FLAT,
                   command=lambda: self.trigger_briefing(BriefingType.SLEEP_SOOTHE)).pack(side=tk.LEFT, padx=3)
         
-        self.toggle_btn = tk.Button(btn_box, text="⇄ 看板", bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
+        # 主题快速切换按钮
+        self.theme_btn = tk.Button(btn_box, text=f"🎨 风格", bg="#3B4252", fg="#88C0D0", relief=tk.FLAT,
+                                   command=self._cycle_theme)
+        self.theme_btn.pack(side=tk.LEFT, padx=3)
+
+        # 液态玻璃透明/模糊滑块模拟调谐入口
+        self.blur_btn = tk.Button(btn_box, text="💧 透光: 92%", bg="#1E293B", fg="#38BDF8", relief=tk.FLAT,
+                                  command=self._cycle_alpha)
+        self.blur_btn.pack(side=tk.LEFT, padx=3)
+
+        self.toggle_btn = tk.Button(btn_box, text="⇄ 胶囊模式", bg="#5E81AC", fg="#ECEFF4", relief=tk.FLAT,
                                     command=self.toggle_board_panel)
         self.toggle_btn.pack(side=tk.LEFT, padx=6)
+
+        # === 方案 C: 灵动微型胶囊浮层 (Dynamic Island Capsule Bar) ===
+        self.capsule_bar = tk.Frame(self.root, bg="#181A20", height=44)
+        # 默认非胶囊模式时不展示
+        self._setup_capsule_ui()
 
         # 主工作区：左侧传统番茄钟 + 右侧四级吞吐看板
         self.main_container = tk.Frame(self.root, bg="#1E1E24")
@@ -177,28 +196,109 @@ class AgentTomatoApp:
             self.listboxes[level] = lb
 
         # === 底部：语音 / 自然语言极简对话 Dock ===
-        dock_frame = tk.Frame(self.root, bg="#2E3440", height=48)
-        dock_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=10, pady=(0, 8))
+        self.dock_frame = tk.Frame(self.root, bg="#2E3440", height=48)
+        self.dock_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=10, pady=(0, 8))
 
-        tk.Label(dock_frame, text="🎙️ 对话倾诉口:", font=("Helvetica", 10, "bold"), fg="#88C0D0", bg="#2E3440").pack(side=tk.LEFT, padx=(10, 4), pady=6)
+        tk.Label(self.dock_frame, text="🎙️ 对话倾诉口:", font=("Helvetica", 10, "bold"), fg="#88C0D0", bg="#2E3440").pack(side=tk.LEFT, padx=(10, 4), pady=6)
 
-        self.dock_entry = tk.Entry(dock_frame, font=("Helvetica", 11), bg="#3B4252", fg="#ECEFF4",
+        self.dock_entry = tk.Entry(self.dock_frame, font=("Helvetica", 11), bg="#3B4252", fg="#ECEFF4",
                                    insertbackground="#ECEFF4", relief=tk.FLAT)
         self.dock_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, pady=6)
         self.dock_entry.bind("<Return>", lambda e: self._on_intake_submit())
 
-        submit_btn = tk.Button(dock_frame, text="智能分拣 ⏎", font=("Helvetica", 10, "bold"),
+        submit_btn = tk.Button(self.dock_frame, text="智能分拣 ⏎", font=("Helvetica", 10, "bold"),
                                bg="#81A1C1", fg="#2E3440", relief=tk.FLAT, command=self._on_intake_submit)
         submit_btn.pack(side=tk.RIGHT, padx=8, pady=6)
+
+    def _setup_capsule_ui(self):
+        """方案 C 专属：灵动胶囊轻量条 (Dynamic Capsule Bar)"""
+        # 左侧：微型呼吸状态指示灯与倒计时
+        left_box = tk.Frame(self.capsule_bar, bg="#181A20")
+        left_box.pack(side=tk.LEFT, padx=10, pady=6)
+
+        self.capsule_status_light = tk.Label(left_box, text="●", font=("Helvetica", 14), fg="#A3BE8C", bg="#181A20")
+        self.capsule_status_light.pack(side=tk.LEFT, padx=(2, 6))
+
+        self.capsule_time_lbl = tk.Label(left_box, text="25:00", font=("Helvetica", 14, "bold"), fg="#ECEFF4", bg="#181A20")
+        self.capsule_time_lbl.pack(side=tk.LEFT, padx=4)
+
+        self.capsule_status_tag = tk.Label(left_box, text="IDLE", font=("Helvetica", 8, "bold"), fg="#A3BE8C", bg="#242933", padx=5, pady=1)
+        self.capsule_status_tag.pack(side=tk.LEFT, padx=6)
+
+        # 中间：当前轮转灵感微型跑马灯条 (Ticker)
+        mid_box = tk.Frame(self.capsule_bar, bg="#242933", padx=8, pady=3)
+        mid_box.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=8, pady=6)
+
+        tk.Label(mid_box, text="💡", font=("Helvetica", 10), bg="#242933", fg="#EBCB8B").pack(side=tk.LEFT, padx=(2, 4))
+        self.capsule_idea_lbl = tk.Label(mid_box, text="等待灵感轮转...", font=("Helvetica", 9), fg="#D8DEE9", bg="#242933", anchor="w")
+        self.capsule_idea_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        # 胶囊快捷控制按钮组
+        right_box = tk.Frame(self.capsule_bar, bg="#181A20")
+        right_box.pack(side=tk.RIGHT, padx=10, pady=6)
+
+        self.capsule_start_btn = tk.Button(right_box, text="▶ 开始", font=("Helvetica", 9, "bold"), bg="#A3BE8C", fg="#2E3440",
+                                           relief=tk.FLAT, padx=6, command=self._toggle_timer)
+        self.capsule_start_btn.pack(side=tk.LEFT, padx=3)
+
+        tk.Button(right_box, text="⇄ 换点子", font=("Helvetica", 8), bg="#434C5E", fg="#ECEFF4",
+                  relief=tk.FLAT, padx=4, command=self._next_idea_carousel).pack(side=tk.LEFT, padx=3)
+
+        tk.Button(right_box, text="展开看板 ↗", font=("Helvetica", 8, "bold"), bg="#5E81AC", fg="#ECEFF4",
+                  relief=tk.FLAT, padx=6, command=self.toggle_board_panel).pack(side=tk.LEFT, padx=3)
 
     def _update_mini_carousel(self):
         curr = self.rotator.current_idea()
         self.mini_idea_title.config(text=curr.title)
         self.mini_idea_hook.config(text=f"【玩法钩子】{curr.hook}")
+        if hasattr(self, "capsule_idea_lbl"):
+            self.capsule_idea_lbl.config(text=f"[{curr.genre}] {curr.title} · {curr.hook[:28]}...")
 
     def _next_idea_carousel(self):
         self.rotator.next_idea()
         self._update_mini_carousel()
+
+    def _cycle_theme(self):
+        theme_keys = list(THEMES.keys())
+        idx = theme_keys.index(self.current_theme.id)
+        next_key = theme_keys[(idx + 1) % len(theme_keys)]
+        self.apply_theme(next_key)
+
+    def _cycle_alpha(self):
+        """支持用户在 100%、92%、85%、78% 四档液态玻璃透光度之间自由切换"""
+        alphas = [0.98, 0.92, 0.85, 0.78]
+        current_alpha = getattr(self, "current_alpha", self.current_theme.window_alpha)
+        try:
+            cur_idx = [round(a, 2) for a in alphas].index(round(current_alpha, 2))
+            next_alpha = alphas[(cur_idx + 1) % len(alphas)]
+        except ValueError:
+            next_alpha = 0.92
+        self.set_window_alpha(next_alpha)
+
+    def set_window_alpha(self, alpha: float):
+        self.current_alpha = max(0.5, min(1.0, alpha))
+        try:
+            self.root.wm_attributes("-alpha", self.current_alpha)
+        except Exception:
+            pass
+        if hasattr(self, "blur_btn"):
+            pct = int(self.current_alpha * 100)
+            self.blur_btn.configure(text=f"💧 透光: {pct}%")
+
+    def apply_theme(self, theme_id: str):
+        self.current_theme = get_theme(theme_id)
+        t = self.current_theme
+        self.root.title(f"🍅 Agent Tomato Clock · {t.name}")
+        self.root.configure(bg=t.bg_root)
+        self.top_bar.configure(bg=t.bg_surface)
+        self.main_container.configure(bg=t.bg_root)
+        self.left_pomo_frame.configure(bg=t.bg_card)
+        self.time_display.configure(fg=t.fg_primary, bg=t.bg_card, font=(t.font_mono, 42, "bold"))
+        self.status_badge.configure(bg=t.bg_card_inner, fg=t.accent_idle)
+        self.capsule_bar.configure(bg=t.capsule_bg)
+        self.dock_frame.configure(bg=t.bg_surface)
+        self.theme_btn.configure(text=f"🎨 {t.name_en}")
+        self.set_window_alpha(t.window_alpha)
 
     def _brainstorm_new_idea(self):
         # 模拟调用 DeepSeek/搜索知识库扩充点子池
@@ -260,40 +360,71 @@ class AgentTomatoApp:
                 lb.insert(tk.END, f"{status_icon} [{it.status.value}] {it.title}")
 
     def toggle_board_panel(self):
+        """支持在全景看板与微型灵动胶囊 (Dynamic Capsule) 之间自由折叠切换"""
         if self.compact_mode:
+            # 退出胶囊模式，恢复全景大工作台
+            self.capsule_bar.pack_forget()
+            self.root.minsize(380, 500)
+            self.top_bar.pack(fill=tk.X, side=tk.TOP)
+            self.main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
             self.right_board_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
-            self.toggle_btn.config(text="⇄ 看板")
+            self.dock_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=10, pady=(0, 8))
+            self.toggle_btn.config(text="⇄ 胶囊模式")
             self.compact_mode = False
             self.root.geometry("920x660")
         else:
+            # 进入方案 C: 灵动胶囊模式 (高度缩至 ~52px，屏幕零遮挡)
+            self.main_container.pack_forget()
+            self.dock_frame.pack_forget()
+            self.top_bar.pack_forget()
             self.right_board_frame.pack_forget()
-            self.toggle_btn.config(text="⇄ 看板")
+            self.capsule_bar.pack(fill=tk.BOTH, expand=True)
+            self.toggle_btn.config(text="⇄ 展开全景")
             self.compact_mode = True
-            self.root.geometry("360x520")
+            self.root.minsize(320, 48)
+            self.root.geometry("640x52")
 
     def _toggle_timer(self):
         if self.timer.state in (TimerState.IDLE, TimerState.PAUSED):
             self.timer.start()
             self.start_btn.config(text="⏸ 暂停", bg="#EBCB8B")
+            if hasattr(self, "capsule_start_btn"):
+                self.capsule_start_btn.config(text="⏸ 暂停", bg="#EBCB8B")
             self.voice.speak("专注开始，保持心流，Agent 会在十分钟后提醒你核对进展。")
         else:
             self.timer.pause()
             self.start_btn.config(text="▶ 继续", bg="#A3BE8C")
+            if hasattr(self, "capsule_start_btn"):
+                self.capsule_start_btn.config(text="▶ 继续", bg="#A3BE8C")
 
     def _reset_timer(self):
         self.timer.reset()
         self.start_btn.config(text="▶ 开始", bg="#A3BE8C")
+        if hasattr(self, "capsule_start_btn"):
+            self.capsule_start_btn.config(text="▶ 开始", bg="#A3BE8C")
         self.time_display.config(text="25:00")
+        if hasattr(self, "capsule_time_lbl"):
+            self.capsule_time_lbl.config(text="25:00")
         self.status_badge.config(text="IDLE · 待命", bg="#2E3440")
+        if hasattr(self, "capsule_status_tag"):
+            self.capsule_status_tag.config(text="IDLE", fg="#A3BE8C")
+            self.capsule_status_light.config(fg="#A3BE8C")
 
     def _on_timer_event(self, event: TimerEvent, payload: dict):
         if event == TimerEvent.ON_TICK:
             rem = payload["remaining_seconds"]
             mins, secs = divmod(rem, 60)
-            self.root.after(0, lambda: self.time_display.config(text=f"{mins:02d}:{secs:02d}"))
+            time_str = f"{mins:02d}:{secs:02d}"
+            self.root.after(0, lambda: self.time_display.config(text=time_str))
+            if hasattr(self, "capsule_time_lbl"):
+                self.root.after(0, lambda: self.capsule_time_lbl.config(text=time_str))
         elif event == TimerEvent.ON_STATE_CHANGE:
             st = payload["state"]
             self.root.after(0, lambda: self.status_badge.config(text=f"{st.value}"))
+            if hasattr(self, "capsule_status_tag"):
+                color = "#A3BE8C" if st == TimerState.FOCUS else ("#EBCB8B" if st == TimerState.PAUSED else "#88C0D0")
+                self.root.after(0, lambda: self.capsule_status_tag.config(text=st.value, fg=color))
+                self.root.after(0, lambda: self.capsule_status_light.config(fg=color))
         elif event == TimerEvent.ON_INTERVAL_CHECK:
             self.root.after(0, self._handle_interval_check, payload)
         elif event == TimerEvent.ON_SESSION_COMPLETE:
@@ -382,9 +513,20 @@ class AgentTomatoApp:
             time.sleep(1)
             self.timer.tick(1)
 
-def run_app():
+def run_app(theme_id: str = "liquid_glass"):
     root = tk.Tk()
-    app = AgentTomatoApp(root)
+    app = AgentTomatoApp(root, theme_id=theme_id)
+    
+    # 窗口居中并前置显示，确保跨系统环境下窗口正常弹出在视野正中央
+    root.update_idletasks()
+    sw = root.winfo_screenwidth()
+    sh = root.winfo_screenheight()
+    x = max(0, (sw - 920) // 2)
+    y = max(0, (sh - 660) // 2)
+    root.geometry(f"920x660+{x}+{y}")
+    root.lift()
+    root.focus_force()
+    
     root.mainloop()
 
 if __name__ == "__main__":

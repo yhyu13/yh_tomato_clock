@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍅 Agent Tomato Clock · MG 实机全功能演示视频 (Code Showcase Video)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #08090C;
+      color: #E2E8F0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+    }
+
+    /* 顶部标题与标语 */
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #38BDF8 0%, #818CF8 50%, #C084FC 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      font-size: 13px;
+      color: #94A3B8;
+    }
+
+    /* 模拟器外壳 (类似 macOS 桌面环境) */
+    .video-viewport {
+      position: relative;
+      width: 1040px;
+      height: 680px;
+      background: radial-gradient(circle at 50% 10%, #1e1b4b 0%, #0f172a 40%, #030712 100%);
+      border-radius: 16px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* macOS 顶部菜单栏模拟 */
+    .mac-menubar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 30px;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 12px;
+      color: #94A3B8;
+      z-index: 100;
+    }
+    .mac-menubar .left {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .mac-menubar .app-title {
+      font-weight: 600;
+      color: #F8FAFC;
+    }
+
+    /* 实机主窗口容器 */
+    .app-window {
+      position: relative;
+      width: 920px;
+      height: 580px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 胶囊微动状态切换 */
+    .app-window.capsule-mode {
+      width: 640px;
+      height: 52px;
+      border-radius: 26px;
+      background: rgba(10, 15, 26, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(56, 189, 248, 0.2);
+    }
+
+    /* 窗口顶栏 */
+    .window-titlebar {
+      height: 42px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .traffic-lights {
+      display: flex;
+      gap: 8px;
+    }
+    .traffic-light {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .light-red { background: #EF4444; }
+    .light-yellow { background: #F59E0B; }
+    .light-green { background: #10B981; }
+
+    .titlebar-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .chip-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #E2E8F0;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38BDF8;
+      color: #38BDF8;
+    }
+
+    /* 窗口主体内容 */
+    .window-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 14px;
+      padding: 14px;
+      overflow: hidden;
+      transition: opacity 0.3s;
+    }
+    .app-window.capsule-mode .window-body {
+      display: none;
+    }
+
+    /* 胶囊模式内部视图 */
+    .capsule-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+    }
+    .app-window.capsule-mode .capsule-view {
+      display: flex;
+    }
+    .capsule-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .capsule-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #38BDF8;
+    }
+    .capsule-tag {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7DD3FC;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .capsule-idea {
+      font-size: 12px;
+      color: #94A3B8;
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 左侧盘面卡片 */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dial-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: rgba(245, 158, 11, 0.15);
+      color: #FBBF24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      margin-bottom: 8px;
+    }
+    .status-badge.focus {
+      background: rgba(239, 68, 68, 0.18);
+      color: #F87171;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .timer-big {
+      font-size: 52px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #F8FAFC;
+      letter-spacing: -1px;
+      margin: 4px 0;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    .cadence-badge {
+      font-size: 11px;
+      color: #38BDF8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 3px 10px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .dial-buttons {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 9px 0;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .action-btn.primary {
+      background: #EF4444;
+      color: white;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+    .action-btn.primary.running {
+      background: #10B981;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+    .action-btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #E2E8F0;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* 游戏点子轮转卡片 */
+    .idea-carousel-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .idea-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #F8FAFC;
+    }
+    .idea-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #38BDF8;
+    }
+    .idea-desc {
+      font-size: 11px;
+      color: #94A3B8;
+      line-height: 1.4;
+    }
+    .idea-btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .idea-small-btn {
+      flex: 1;
+      padding: 5px 0;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #CBD5E1;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .idea-small-btn.adopt {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #38BDF8;
+      color: #38BDF8;
+    }
+
+    /* 右侧四级看板卡片 */
+    .right-board {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .board-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 8px;
+    }
+    .tab-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #94A3B8;
+      background: transparent;
+      cursor: pointer;
+    }
+    .tab-pill.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #F8FAFC;
+      font-weight: 600;
+    }
+    .board-items {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+    .board-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.3s;
+    }
+    .board-item.highlight {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateX(4px);
+    }
+    .board-item.blocker {
+      border-left: 3px solid #F59E0B;
+    }
+
+    /* 底部自然语言倾诉 Dock */
+    .dock-area {
+      padding: 0 14px 12px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .app-window.capsule-mode .dock-area {
+      display: none;
+    }
+    .dock-input {
+      flex: 1;
+      height: 36px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 0 12px;
+      color: #F8FAFC;
+      font-size: 12px;
+    }
+
+    /* 虚拟鼠标光标 */
+    .virtual-cursor {
+      position: absolute;
+      top: 100px;
+      left: 100px;
+      width: 24px;
+      height: 24px;
+      z-index: 999;
+      pointer-events: none;
+      transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+    }
+    .virtual-cursor svg {
+      width: 100%;
+      height: 100%;
+    }
+    .click-ripple {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #38BDF8;
+      background: rgba(56, 189, 248, 0.4);
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 998;
+    }
+    .click-ripple.animate {
+      animation: rippleEffect 0.5s ease-out forwards;
+    }
+    @keyframes rippleEffect {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+    }
+
+    /* 屏幕底部控制台与播放时间轴 */
+    .control-console {
+      width: 1040px;
+      margin-top: 16px;
+      background: #11141E;
+      border: 1px solid #1F2430;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .timeline-bar {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .timeline-step {
+      flex: 1;
+      height: 6px;
+      background: #1F293D;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .timeline-step.active {
+      background: #38BDF8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+    .timeline-step.passed {
+      background: #60A5FA;
+    }
+
+    .playback-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    .ctrl-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1E293B;
+      border: 1px solid #334155;
+      color: #E2E8F0;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ctrl-btn:hover {
+      background: #334155;
+      border-color: #38BDF8;
+    }
+    .ctrl-btn.primary {
+      background: #38BDF8;
+      color: #0F172A;
+      border-color: #38BDF8;
+    }
+    .story-caption {
+      font-size: 13px;
+      color: #F1F5F9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .story-tag {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid #38BDF8;
+      color: #38BDF8;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    /* 语音播报弹窗通知模拟 */
+    .toast-speech {
+      position: absolute;
+      top: 50px;
+      right: 24px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #E2E8F0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+      z-index: 200;
+    }
+    .toast-speech.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🎬 Agent Tomato Clock · MG 实机操作宣传与功能演示片</h1>
+    <p>自动化代码驱动 · 真实鼠标点击路径 · 全功能端到端交互 Showcase</p>
+  </div>
+
+  <!-- 演示主视口 (macOS 环境拟态) -->
+  <div class="video-viewport" id="viewport">
+    
+    <!-- macOS 顶部系统状态栏 -->
+    <div class="mac-menubar">
+      <div class="left">
+        <span class="app-title"> Agent Tomato Clock</span>
+        <span>文件</span>
+        <span>编辑</span>
+        <span>看板</span>
+        <span>节拍</span>
+        <span>语音</span>
+      </div>
+      <div class="right">
+        <span>💧 液态毛玻璃: 92%</span> &nbsp;|&nbsp; <span>🔋 100%</span> &nbsp;|&nbsp; <span>09:41</span>
+      </div>
+    </div>
+
+    <!-- 语音播报 Toast 模拟 -->
+    <div class="toast-speech" id="speechToast">
+      <span>🔊</span>
+      <span id="speechText">Edge-TTS: 专注开始，已启动 10 分钟协同节拍...</span>
+    </div>
+
+    <!-- 实机运行主程序窗口 -->
+    <div class="app-window" id="appWindow">
+      
+      <!-- 窗口顶栏 -->
+      <div class="window-titlebar">
+        <div class="traffic-lights">
+          <div class="traffic-light light-red"></div>
+          <div class="traffic-light light-yellow"></div>
+          <div class="traffic-light light-green"></div>
+        </div>
+        <div class="titlebar-actions">
+          <button class="chip-btn" id="btnPin">📌 悬浮: 关</button>
+          <button class="chip-btn active" id="btnTheme">🎨 风格: 液态玻璃</button>
+          <button class="chip-btn" id="btnBlur">💧 透光: 92%</button>
+          <button class="chip-btn" id="btnMorning">🧘 晨间习惯</button>
+          <button class="chip-btn" id="btnSoothe">✨ 哄睡</button>
+          <button class="chip-btn" id="btnCapsuleToggle">⇄ 胶囊模式</button>
+        </div>
+      </div>
+
+      <!-- 胶囊模式独占横条 -->
+      <div class="capsule-view" id="capsuleView">
+        <div class="capsule-pill">
+          <span class="capsule-tag">FOCUS 专注中</span>
+          <span class="capsule-timer" id="capsuleTimer">24:48</span>
+          <span class="capsule-idea" id="capsuleIdea">💡 当前攻坚：轻量 Roguelike + 模拟经营 MVP 玩法切片</span>
+        </div>
+        <div>
+          <button class="chip-btn" id="btnCapsuleExpand">⇄ 展开全景</button>
+        </div>
+      </div>
+
+      <!-- 全景看板与主体 -->
+      <div class="window-body">
+        
+        <!-- 左侧计时与灵感 -->
+        <div class="left-panel">
+          <div class="dial-card">
+            <div class="status-badge" id="statusBadge">IDLE 待命</div>
+            <div class="timer-big" id="timerDisplay">25:00</div>
+            <div class="cadence-badge" id="cadenceBadge">⏳ Agent 节拍: 每 10min 检查</div>
+            
+            <div class="dial-buttons">
+              <button class="action-btn primary" id="btnStartFocus">▶ 开始专注</button>
+              <button class="action-btn secondary" id="btnReset">↺ 重置</button>
+              <button class="action-btn secondary" id="btnCheckAgent">🔍 对齐 Check</button>
+            </div>
+          </div>
+
+          <!-- 独立游戏点子轮转 -->
+          <div class="idea-carousel-card">
+            <div class="idea-header">
+              <span>🎮 每日游戏灵感切片 (1/4)</span>
+              <span style="font-size: 11px; color: #38BDF8;">Roguelike+经营</span>
+            </div>
+            <div class="idea-title" id="ideaTitle">星际黑市当铺 (Interstellar Pawnshop)</div>
+            <div class="idea-desc" id="ideaDesc">
+              【核心钩子】Roguelike 盲盒鉴定 + 空间站走私典当，平衡声誉与黑市巨额暴利。
+            </div>
+            <div class="idea-btn-row">
+              <button class="idea-small-btn" id="btnNextIdea">✨ 换一批灵感</button>
+              <button class="idea-small-btn adopt" id="btnAdoptIdea">💡 采纳此灵感</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧四级看板 -->
+        <div class="right-board">
+          <div class="board-tabs">
+            <div class="tab-pill active" id="tabToday">今日任务 (3)</div>
+            <div class="tab-pill" id="tabWeek">本周阶段 (2)</div>
+            <div class="tab-pill" id="tabMonth">本月目标 (1)</div>
+            <div class="tab-pill" id="tabBlocker">⚠️ 阻塞树 (1)</div>
+          </div>
+
+          <div class="board-items" id="boardItemList">
+            <div class="board-item highlight" id="item1">
+              <span>🎯 和 Agent 对齐 Game Idea 玩法机制</span>
+              <span style="color: #38BDF8; font-size: 10px;">进行中</span>
+            </div>
+            <div class="board-item" id="item2">
+              <span>⚡ 编写 MVP 核心循环原型脚本</span>
+              <span style="color: #94A3B8; font-size: 10px;">待办</span>
+            </div>
+            <div class="board-item blocker" id="item3">
+              <span>⚠️ 等待 Agent 产出下一轮数值切片</span>
+              <span style="color: #F59E0B; font-size: 10px;">阻塞点</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部自然语言分拣 Dock -->
+      <div class="dock-area">
+        <input type="text" class="dock-input" id="dockInput" placeholder="随口交代任务，如：跟agent对齐数值，每隔10分钟check一次..." readonly />
+        <button class="chip-btn active" id="btnDockSend">分拣入库 ↵</button>
+      </div>
+
+    </div>
+
+    <!-- 虚拟平滑运动鼠标与点击波纹 -->
+    <div class="virtual-cursor" id="cursor">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M4.5 3.5L18.5 13L11.5 14.5L8.5 20.5L4.5 3.5Z" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="click-ripple" id="clickRipple"></div>
+
+  </div>
+
+  <!-- 底部交互控制台 -->
+  <div class="control-console">
+    <div class="timeline-bar" id="timelineBar"></div>
+
+    <div class="playback-controls">
+      <div class="story-caption" id="storyCaption">
+        <span class="story-tag" id="storyTag">准备中</span>
+        <span id="storyText">初始化实机演示环境...</span>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="ctrl-btn primary" id="btnPlay" onclick="togglePlay()">⏸ 暂停演示</button>
+        <button class="ctrl-btn" onclick="prevStep()">⏮ 上一步</button>
+        <button class="ctrl-btn" onclick="nextStep()">下一步 ⏭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 完整的实机演示剧本 (10 幕实机流程，端到端完整串联所有功能)
+    const showcaseScript = [
+      {
+        tag: "01·初始界面",
+        desc: "应用启动，默认加载【液态毛玻璃 (Liquid Glass)】旗舰主题，展示四级看板与经典番茄盘面",
+        target: null,
+        action: () => {
+          setTimer("25:00");
+          setStatus("IDLE 待命", false);
+          setThemeName("🎨 风格: 液态玻璃");
+          setBlur("💧 透光: 92%");
+          setCapsuleMode(false);
+        }
+      },
+      {
+        tag: "02·灵感轮转",
+        desc: "鼠标悬停并点击【✨ 换一批灵感】，实时载入下一款独立游戏 MVP 切片：《旧神料理屋》",
+        target: "btnNextIdea",
+        action: () => {
+          setIdea("旧神料理屋 (Eldritch Diner)", "【核心钩子】克苏鲁题材深夜食堂，向不可名状顾客献祭烹饪，防范精神 San 值归零崩盘。");
+          showToast("游戏灵感已轮转至 #2: 旧神料理屋");
+        }
+      },
+      {
+        tag: "03·灵感采纳",
+        desc: "制作人满意该点子，点击【💡 采纳此灵感】，自动沉淀为今日开发任务并通过普通话语音播报",
+        target: "btnAdoptIdea",
+        action: () => {
+          addBoardItem("🎮 [采纳] 旧神料理屋 MVP 核心烹饪循环设计");
+          showToast("🔊 Edge-TTS: 已采纳《旧神料理屋》，成功沉淀至今日任务！");
+        }
+      },
+      {
+        tag: "04·开始专注",
+        desc: "点击【▶ 开始专注】，番茄钟激活倒计时，启动 10 分钟与 Agent 对齐节拍器",
+        target: "btnStartFocus",
+        action: () => {
+          setTimer("24:59");
+          setStatus("FOCUS 专注中", true);
+          const startBtn = document.getElementById("btnStartFocus");
+          startBtn.classList.add("running");
+          startBtn.textContent = "⏸ 暂停专注";
+          showToast("🔊 Edge-TTS: 专注开始，10 分钟节拍已就绪。");
+        }
+      },
+      {
+        tag: "05·10min节拍",
+        desc: "时间推移至 10 分钟锚点，系统自动发声，并支持点击【🔍 对齐 Check】确认成果",
+        target: "btnCheckAgent",
+        action: () => {
+          setTimer("15:00");
+          showToast("🔊 Edge-TTS: 节拍提醒：专注已进行 10 分钟。请检查 WorkBuddy 产出。");
+        }
+      },
+      {
+        tag: "06·人体晨间",
+        desc: "点击顶部【🧘 晨间习惯】，触发人体操作手册语音指引（温水、光照、脊椎与首要心流）",
+        target: "btnMorning",
+        action: () => {
+          showToast("🔊 Edge-TTS: 晨间习惯：饮用 300ml 温水，校准自然光，聚焦今日单核任务。");
+        }
+      },
+      {
+        tag: "07·透光切换",
+        desc: "点击顶部【💧 透光】，动态切换液态玻璃透明度至 85%，背景通透度即刻显现",
+        target: "btnBlur",
+        action: () => {
+          setBlur("💧 透光: 85%");
+          document.getElementById("appWindow").style.background = "rgba(15, 23, 42, 0.78)";
+          showToast("窗口透明度调整为: 85% (高透光毛玻璃)");
+        }
+      },
+      {
+        tag: "08·风格切换",
+        desc: "点击【🎨 风格】，无缝切换至【赛博霓虹 (Cyberpunk Neon)】高对比度极光主题",
+        target: "btnTheme",
+        action: () => {
+          setThemeName("🎨 风格: 赛博霓虹");
+          document.getElementById("appWindow").style.borderColor = "rgba(236, 72, 153, 0.5)";
+          document.getElementById("appWindow").style.boxShadow = "0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(56, 189, 248, 0.25)";
+          showToast("主题已切换为: 赛博霓虹 (Cyberpunk Neon)");
+        }
+      },
+      {
+        tag: "09·灵动胶囊",
+        desc: "点击【⇄ 胶囊模式】，全景窗口瞬间平滑微动收缩至 52px 极简悬浮小胶囊，不遮挡工作流",
+        target: "btnCapsuleToggle",
+        action: () => {
+          setCapsuleMode(true);
+          showToast("已切入灵动胶囊模式 (640×52)，轻巧悬浮在屏幕边缘");
+        }
+      },
+      {
+        tag: "10·展开全景",
+        desc: "点击胶囊上的【⇄ 展开全景】，窗口平滑还原 920×660 高保真液态工作台，准备收工",
+        target: "btnCapsuleExpand",
+        action: () => {
+          setCapsuleMode(false);
+          setThemeName("🎨 风格: 液态玻璃");
+          document.getElementById("appWindow").style.borderColor = "rgba(255, 255, 255, 0.16)";
+          showToast("已展开全景看板，准备执行夜间哄睡程序。");
+        }
+      }
+    ];
+
+    let currentStepIndex = 0;
+    let isPlaying = true;
+    let playTimer = null;
+
+    // DOM 元素引用
+    const cursor = document.getElementById("cursor");
+    const clickRipple = document.getElementById("clickRipple");
+    const viewport = document.getElementById("viewport");
+    const storyTag = document.getElementById("storyTag");
+    const storyText = document.getElementById("storyText");
+    const timelineBar = document.getElementById("timelineBar");
+    const speechToast = document.getElementById("speechToast");
+    const speechText = document.getElementById("speechText");
+    const btnPlay = document.getElementById("btnPlay");
+
+    // 初始化时间轴刻度
+    timelineBar.innerHTML = showcaseScript.map((_, i) => `<div class="timeline-step" id="t-step-${i}" onclick="jumpToStep(${i})"></div>`).join("");
+
+    function executeStep(index) {
+      currentStepIndex = index;
+      const step = showcaseScript[index];
+
+      // 更新文本与时间轴
+      storyTag.textContent = step.tag;
+      storyText.textContent = step.desc;
+
+      showcaseScript.forEach((_, i) => {
+        const el = document.getElementById(`t-step-${i}`);
+        if (i < index) el.className = "timeline-step passed";
+        else if (i === index) el.className = "timeline-step active";
+        else el.className = "timeline-step";
+      });
+
+      // 移动模拟鼠标光标
+      if (step.target) {
+        const targetEl = document.getElementById(step.target);
+        if (targetEl) {
+          const vRect = viewport.getBoundingClientRect();
+          const tRect = targetEl.getBoundingClientRect();
+          const targetX = tRect.left - vRect.left + tRect.width / 2;
+          const targetY = tRect.top - vRect.top + tRect.height / 2;
+
+          cursor.style.left = `${targetX}px`;
+          cursor.style.top = `${targetY}px`;
+
+          // 触发点击水波与动作
+          setTimeout(() => {
+            triggerRipple(targetX, targetY);
+            step.action();
+          }, 600);
+          return;
+        }
+      } else {
+        cursor.style.left = `520px`;
+        cursor.style.top = `340px`;
+      }
+
+      step.action();
+    }
+
+    function triggerRipple(x, y) {
+      clickRipple.style.left = `${x}px`;
+      clickRipple.style.top = `${y}px`;
+      clickRipple.classList.remove("animate");
+      void clickRipple.offsetWidth;
+      clickRipple.classList.add("animate");
+    }
+
+    function showToast(text) {
+      speechText.textContent = text;
+      speechToast.classList.add("show");
+      setTimeout(() => {
+        speechToast.classList.remove("show");
+      }, 3500);
+    }
+
+    function setTimer(val) {
+      document.getElementById("timerDisplay").textContent = val;
+      document.getElementById("capsuleTimer").textContent = val;
+    }
+
+    function setStatus(text, isFocus) {
+      const b = document.getElementById("statusBadge");
+      b.textContent = text;
+      if (isFocus) b.classList.add("focus");
+      else b.classList.remove("focus");
+    }
+
+    function setThemeName(name) {
+      document.getElementById("btnTheme").textContent = name;
+    }
+
+    function setBlur(name) {
+      document.getElementById("btnBlur").textContent = name;
+    }
+
+    function setCapsuleMode(enable) {
+      const w = document.getElementById("appWindow");
+      if (enable) w.classList.add("capsule-mode");
+      else w.classList.remove("capsule-mode");
+    }
+
+    function setIdea(title, desc) {
+      document.getElementById("ideaTitle").textContent = title;
+      document.getElementById("ideaDesc").textContent = desc;
+      document.getElementById("capsuleIdea").textContent = `💡 当前攻坚：${title}`;
+    }
+
+    function addBoardItem(title) {
+      const list = document.getElementById("boardItemList");
+      const div = document.createElement("div");
+      div.className = "board-item highlight";
+      div.innerHTML = `<span>${title}</span><span style="color: #10B981; font-size: 10px;">新入库</span>`;
+      list.prepend(div);
+    }
+
+    function nextStep() {
+      const next = (currentStepIndex + 1) % showcaseScript.length;
+      executeStep(next);
+    }
+
+    function prevStep() {
+      const prev = (currentStepIndex - 1 + showcaseScript.length) % showcaseScript.length;
+      executeStep(prev);
+    }
+
+    function jumpToStep(idx) {
+      executeStep(idx);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      btnPlay.textContent = isPlaying ? "⏸ 暂停演示" : "▶ 自动播放";
+      if (isPlaying) startLoop();
+      else clearInterval(playTimer);
+    }
+
+    function startLoop() {
+      clearInterval(playTimer);
+      playTimer = setInterval(() => {
+        nextStep();
+      }, 4500);
+    }
+
+    // 启动演播
+    executeStep(0);
+    startLoop();
+  </script>
+</body>
+</html>

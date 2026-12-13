@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>🍅 Agent Tomato Clock · 自动化交互演示播放器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0F1117;
+      color: #ECEFF4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      font-size: 24px;
+      color: #88C0D0;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .header p {
+      font-size: 13px;
+      color: #D8DEE9;
+      opacity: 0.8;
+    }
+    .player-container {
+      background: #181A20;
+      border: 1px solid #2E3440;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+      max-width: 960px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .screen-stage {
+      width: 100%;
+      min-height: 520px;
+      background: #12141A;
+      border-radius: 8px;
+      border: 1px solid #2A2E39;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .screen-stage img {
+      max-width: 100%;
+      height: auto;
+      max-height: 600px;
+      display: block;
+      transition: opacity 0.2s ease;
+    }
+    .control-bar {
+      width: 100%;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      background: #2E3440;
+      color: #ECEFF4;
+      border: 1px solid #434C5E;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #4C566A; border-color: #88C0D0; }
+    .btn.primary { background: #88C0D0; color: #1E1E24; border-color: #88C0D0; }
+    .btn.primary:hover { background: #81A1C1; }
+    .scrubber {
+      flex: 1;
+      height: 6px;
+      accent-color: #88C0D0;
+      cursor: pointer;
+    }
+    .step-badge {
+      background: #2E3440;
+      border: 1px solid #3B4252;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #EBCB8B;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .caption-box {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: #1F232D;
+      border-left: 4px solid #A3BE8C;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #E5E9F0;
+    }
+    .timeline {
+      display: flex;
+      width: 100%;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .timeline-dot {
+      flex: 1;
+      height: 4px;
+      background: #2E3440;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .timeline-dot.active { background: #A3BE8C; }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+      background: #4C566A;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🍅 Agent Tomato Clock · CI 自动化交互演示</h1>
+    <p>⚡ 自动化录制生成的真实功能演示流 · 每当 Release 自动更新</p>
+  </div>
+
+  <div class="player-container">
+    <div class="screen-stage">
+      <img id="stageImg" src="" alt="App Screenshot" />
+    </div>
+
+    <div class="timeline" id="timelineBar"></div>
+
+    <div class="control-bar">
+      <button class="btn primary" id="playBtn" onclick="togglePlay()">⏸ 暂停播放</button>
+      <button class="btn" onclick="prevStep()">⏮ 上一步</button>
+      <button class="btn" onclick="nextStep()">下一步 ⏭</button>
+      <input type="range" class="scrubber" id="scrubber" min="0" max="6" value="0" oninput="seekTo(this.value)">
+      <span class="step-badge" id="stepCounter">STEP 1 / 7</span>
+    </div>
+
+    <div class="caption-box" id="captionText">
+      正在载入操作演示...
+    </div>
+  </div>
+
+  <script>
+    const frames = [{"step": 1, "action": "01_initial_state", "caption": "应用启动：极简番茄盘 + 四级吞吐看板 + 灵感轮播池初始化", "file": "frame_01_01_initial_state.svg", "timestamp": 1797085463.031858, "time_str": "25:00", "status": "IDLE · 待命", "is_compact": false}, {"step": 2, "action": "02_carousel_rotation", "caption": "灵感轮转：一键换一个，轮播品类创新机制与受众买点", "file": "frame_02_02_carousel_rotation.svg", "timestamp": 1797085463.0390809, "time_str": "25:00", "status": "IDLE · 待命", "is_compact": false}, {"step": 3, "action": "03_focus_started", "caption": "开启专注：时钟开始倒计时，每10分钟节拍器自动启动", "file": "frame_03_03_focus_started.svg", "timestamp": 1797085463.0697012, "time_str": "24:58", "status": "FOCUS", "is_compact": false}, {"step": 4, "action": "04_ten_min_interval_check", "caption": "10分钟节拍触发：Edge-TTS语音唤醒，推送当前轮转灵感给人类裁决", "file": "frame_04_04_ten_min_interval_check.svg", "timestamp": 1797085463.08576, "time_str": "14:58", "status": "FOCUS", "is_compact": false}, {"step": 5, "action": "05_idea_accepted", "caption": "成果沉淀：已满意点子自动飞入【今日任务】已完成清单，吃掉死便签", "file": "frame_05_05_idea_accepted.svg", "timestamp": 1797085463.094788, "time_str": "14:58", "status": "FOCUS", "is_compact": false}, {"step": 6, "action": "06_morning_routine", "caption": "晨间习惯播报：引导温水代谢、远眺、脊椎拉伸与首要心流对齐", "file": "frame_06_06_morning_routine.svg", "timestamp": 1797085463.095294, "time_str": "14:58", "status": "FOCUS", "is_compact": false}, {"step": 7, "action": "07_compact_floating_mode", "caption": "悬浮模式：一键折叠右侧看板，极简置顶小窗轻巧浮动在屏幕一角", "file": "frame_07_07_compact_floating_mode.svg", "timestamp": 1797085463.102162, "time_str": "14:58", "status": "FOCUS", "is_compact": true}];
+    let currentIndex = 0;
+    let isPlaying = true;
+    let timer = null;
+
+    const stageImg = document.getElementById("stageImg");
+    const playBtn = document.getElementById("playBtn");
+    const scrubber = document.getElementById("scrubber");
+    const stepCounter = document.getElementById("stepCounter");
+    const captionText = document.getElementById("captionText");
+    const timelineBar = document.getElementById("timelineBar");
+
+    // 初始化时间轴 dots
+    timelineBar.innerHTML = frames.map((_, i) => `<div class="timeline-dot" id="dot-${i}" onclick="seekTo(${i})"></div>`).join("");
+
+    function renderFrame(index) {
+      currentIndex = index;
+      const f = frames[index];
+      stageImg.src = f.file;
+      scrubber.value = index;
+      stepCounter.textContent = `STEP ${index + 1} / ${frames.length}`;
+      captionText.innerHTML = `<span class="tag">动作 ${index + 1}</span> <strong>${f.action}</strong>：${f.caption}`;
+
+      frames.forEach((_, i) => {
+        const dot = document.getElementById(`dot-${i}`);
+        if (dot) dot.className = i <= index ? "timeline-dot active" : "timeline-dot";
+      });
+    }
+
+    function nextStep() {
+      const next = (currentIndex + 1) % frames.length;
+      renderFrame(next);
+    }
+
+    function prevStep() {
+      const prev = (currentIndex - 1 + frames.length) % frames.length;
+      renderFrame(prev);
+    }
+
+    function seekTo(index) {
+      renderFrame(parseInt(index));
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      playBtn.textContent = isPlaying ? "⏸ 暂停播放" : "▶ 自动轮播";
+      if (isPlaying) startLoop();
+      else clearInterval(timer);
+    }
+
+    function startLoop() {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (isPlaying) nextStep();
+      }, 2600);
+    }
+
+    renderFrame(0);
+    startLoop();
+  </script>
+</body>
+</html>

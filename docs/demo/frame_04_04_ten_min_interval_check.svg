@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1E24" />
+      <stop offset="100%" stop-color="#18181C" />
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- 窗口整体背景与边框 -->
+  <rect width="920" height="640" rx="12" fill="url(#bgGrad)" stroke="#4C566A" stroke-width="1.5" filter="url(#shadow)"/>
+
+  <!-- 顶部标题栏 -->
+  <path d="M 0 12 C 0 5.37 5.37 0 12 0 L 908 0 C 914.63 0 920 5.37 920 12 L 920 42 L 0 42 Z" fill="#2E3440" />
+  
+  <!-- 窗口控制三色圆点 -->
+  <circle cx="20" cy="21" r="5.5" fill="#BF616A" />
+  <circle cx="36" cy="21" r="5.5" fill="#EBCB8B" />
+  <circle cx="52" cy="21" r="5.5" fill="#A3BE8C" />
+
+  <text x="74" y="26" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto" font-size="13" font-weight="bold" fill="#88C0D0">🍅 AGENT TOMATO CLOCK</text>
+
+  <!-- 置顶徽章 -->
+  <rect x="235" y="10" width="105" height="22" rx="4" fill="#3B4252" />
+  <text x="242" y="25" font-family="-apple-system, sans-serif" font-size="10" fill="#ECEFF4">📌 悬浮置顶: 关</text>
+
+  <!-- 顶部快捷操作按钮 -->
+  <rect x="360" y="10" width="70" height="22" rx="4" fill="#434C5E" />
+  <text x="372" y="25" font-family="-apple-system, sans-serif" font-size="10" fill="#EBCB8B">💡 每日灵感</text>
+
+  <rect x="438" y="10" width="70" height="22" rx="4" fill="#434C5E" />
+  <text x="450" y="25" font-family="-apple-system, sans-serif" font-size="10" fill="#A3BE8C">🧘 晨间习惯</text>
+
+  <rect x="516" y="10" width="55" height="22" rx="4" fill="#434C5E" />
+  <text x="526" y="25" font-family="-apple-system, sans-serif" font-size="10" fill="#ECEFF4">📢 整点</text>
+
+  <rect x="578" y="10" width="55" height="22" rx="4" fill="#434C5E" />
+  <text x="588" y="25" font-family="-apple-system, sans-serif" font-size="10" fill="#ECEFF4">🌙 晚报</text>
+
+  <rect x="640" y="10" width="55" height="22" rx="4" fill="#434C5E" />
+  <text x="650" y="25" font-family="-apple-system, sans-serif" font-size="10" fill="#B48EAD">✨ 哄睡</text>
+
+  <rect x="710" y="10" width="80" height="22" rx="4" fill="#5E81AC" />
+  <text x="718" y="25" font-family="-apple-system, sans-serif" font-size="10" font-weight="bold" fill="#ECEFF4">⇄ 胶囊模式</text>
+
+  <!-- 专注番茄时钟卡片 -->
+  <rect x="12" y="52" width="330" height="515" rx="8" fill="#242933" stroke="#3B4252" stroke-width="1"/>
+
+  <text x="177.0" y="78" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="bold" fill="#D8DEE9">专注时钟盘</text>
+
+  <!-- 状态 Badge -->
+  <rect x="137.0" y="90" width="80" height="22" rx="11" fill="#2E3440" />
+  <text x="177.0" y="105" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" fill="#A3BE8C">FOCUS</text>
+
+  <!-- 大字倒计时 -->
+  <text x="177.0" y="170" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="46" font-weight="900" fill="#ECEFF4" letter-spacing="2">14:58</text>
+
+  <!-- 10分钟节拍器提示 -->
+  <text x="177.0" y="196" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" fill="#81A1C1">⏳ Agent 节拍: 每 10min 检查</text>
+  <text x="177.0" y="214" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" fill="#EBCB8B">今日完成: 0 个番茄</text>
+
+  <!-- 操作按钮 -->
+  <rect x="102.0" y="228" width="70" height="28" rx="4" fill="#A3BE8C" />
+  <text x="137.0" y="246" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" font-weight="bold" fill="#2E3440">⏸ 暂停</text>
+
+  <rect x="182.0" y="228" width="60" height="28" rx="4" fill="#4C566A" />
+  <text x="212.0" y="246" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">↺ 重置</text>
+
+  <!-- 立即对齐按钮 -->
+  <rect x="26" y="268" width="302" height="28" rx="4" fill="#88C0D0" />
+  <text x="177.0" y="286" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="bold" fill="#2E3440">🔍 立即与 Agent 对齐 Check</text>
+
+  <!-- 灵感轮转盒 -->
+  <rect x="22" y="310" width="310" height="240" rx="6" fill="#1E1E24" stroke="#434C5E" stroke-width="1"/>
+  <text x="32" y="328" font-family="-apple-system, sans-serif" font-size="10" font-weight="bold" fill="#EBCB8B">💡 正在轮转的灵感池</text>
+
+  <text x="32" y="352" font-family="-apple-system, sans-serif" font-size="11" font-weight="bold" fill="#88C0D0">🍲 地府孟婆汤小吃摊 (Underworld B</text>
+  <text x="32" y="375" font-family="-apple-system, sans-serif" font-size="9" fill="#D8DEE9">【玩法钩子】用投胎鬼魂的执念作为调味料！每道菜的酸甜苦辣决定来世</text>
+  <text x="32" y="392" font-family="-apple-system, sans-serif" font-size="9" fill="#D8DEE9">投胎属性，换取地府货币扩建奈何桥商铺。</text>
+
+  <!-- 轮转换一个按钮 -->
+  <rect x="32" y="510" width="65" height="22" rx="3" fill="#434C5E" />
+  <text x="44" y="525" font-family="-apple-system, sans-serif" font-size="9" fill="#ECEFF4">⇄ 换一个</text>
+
+  <rect x="245" y="510" width="75" height="22" rx="3" fill="#5E81AC" />
+  <text x="255" y="525" font-family="-apple-system, sans-serif" font-size="9" fill="#ECEFF4">✨ 脑暴新切片</text>
+
+  <!-- 右侧任务看板容器 -->
+  <rect x="352" y="52" width="556" height="515" rx="8" fill="#242933" stroke="#3B4252" stroke-width="1"/>
+
+  <rect x="352" y="52" width="556" height="32" rx="8" fill="#2E3440" />
+  <text x="364" y="73" font-family="-apple-system, sans-serif" font-size="11" font-weight="bold" fill="#D8DEE9">📋 AGENT 任务看板 (吃掉死清单 · 沉淀阻塞点)</text>
+
+  <!-- Notebook Tabs -->
+  <rect x="360" y="92" width="100" height="24" rx="4" fill="#3B4252" />
+  <text x="370" y="108" font-family="-apple-system, sans-serif" font-size="10" font-weight="bold" fill="#88C0D0">今日 (Tasklist)</text>
+
+  <rect x="464" y="92" width="90" height="24" rx="4" fill="#2E3440" />
+  <text x="476" y="108" font-family="-apple-system, sans-serif" font-size="10" fill="#D8DEE9">本周 (Phase)</text>
+
+  <rect x="558" y="92" width="90" height="24" rx="4" fill="#2E3440" />
+  <text x="570" y="108" font-family="-apple-system, sans-serif" font-size="10" fill="#D8DEE9">本月 (Milestone)</text>
+
+  <rect x="652" y="92" width="85" height="24" rx="4" fill="#2E3440" />
+  <text x="664" y="108" font-family="-apple-system, sans-serif" font-size="10" fill="#BF616A">⚠️ 阻塞树</text>
+
+  <!-- 任务列表视窗 -->
+  <rect x="360" y="122" width="540" height="430" rx="4" fill="#2E3440"/>
+
+  <circle cx="376" cy="144" r="4" fill="#A3BE8C" />
+  <text x="388" y="148" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">和 Agent 对齐 Game Idea (每10分钟去 WorkBuddy C</text>
+
+  <circle cx="376" cy="176" r="4" fill="#A3BE8C" />
+  <text x="388" y="180" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">跟agent对齐game idea，每隔10分钟去workbuddy check</text>
+
+  <circle cx="376" cy="208" r="4" fill="#A3BE8C" />
+  <text x="388" y="212" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">跟agent对齐game idea，每隔10分钟去workbuddy check</text>
+
+  <circle cx="376" cy="240" r="4" fill="#A3BE8C" />
+  <text x="388" y="244" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">跟agent对齐game idea，每隔10分钟去workbuddy check</text>
+
+  <circle cx="376" cy="272" r="4" fill="#A3BE8C" />
+  <text x="388" y="276" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">跟agent对齐game idea，每隔10分钟去workbuddy check</text>
+
+  <line x1="368" y1="308" x2="892" y2="308" stroke="#4C566A" stroke-dasharray="3 3"/>
+  <text x="376" y="330" font-family="-apple-system, sans-serif" font-size="10" font-weight="bold" fill="#BF616A">【阻塞关注】:</text>
+  <text x="440" y="330" font-family="-apple-system, sans-serif" font-size="10" fill="#EBCB8B">等待 Agent 脑暴满意的 Game Idea (不满则继续)</text>
+
+  <!-- 底部对话倾诉 Dock -->
+  <rect x="12" y="578" width="896" height="48" rx="8" fill="#2E3440" stroke="#3B4252" stroke-width="1"/>
+  <text x="24" y="607" font-family="-apple-system, sans-serif" font-size="11" font-weight="bold" fill="#88C0D0">🎙️ 对话倾诉口:</text>
+
+  <rect x="125" y="586" width="666" height="32" rx="4" fill="#3B4252"/>
+  <text x="135" y="606" font-family="-apple-system, sans-serif" font-size="11" fill="#ECEFF4">跟agent对齐game idea，每隔10分钟去workbuddy check一次...</text>
+
+  <rect x="810" y="586" width="90" height="32" rx="4" fill="#81A1C1"/>
+  <text x="825" y="606" font-family="-apple-system, sans-serif" font-size="11" font-weight="bold" fill="#2E3440">智能分拣 ⏎</text>
+
+  <!-- 当前演示操作字幕横幅 -->
+  <rect x="0" y="616" width="920" height="24" fill="#2E3440" opacity="0.95"/>
+  <text x="14" y="632" font-family="-apple-system, sans-serif" font-size="10" font-weight="bold" fill="#A3BE8C">STEP 4: 10分钟节拍触发：Edge-TTS语音唤醒，推送当前轮转灵感给人类裁决</text>
+</svg>

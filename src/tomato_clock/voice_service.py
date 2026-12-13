@@ -35,12 +35,16 @@ class VoiceService:
             return False
 
         if edge_tts is None:
-            # 优雅降级：无 edge_tts 时走系统 say 命令
+            # 优雅降级：无 edge_tts 时优先走系统中文普通话 Tingting，失败降级默认 say
             try:
-                subprocess.Popen(["say", text])
+                subprocess.Popen(["say", "-v", "Tingting", text])
                 return True
             except Exception:
-                return False
+                try:
+                    subprocess.Popen(["say", text])
+                    return True
+                except Exception:
+                    return False
 
         # 生成文本指纹缓存
         md5_hash = hashlib.md5(text.encode("utf-8")).hexdigest()[:12]
@@ -53,22 +57,26 @@ class VoiceService:
                 comm = edge_tts.Communicate(text, voice=self.voice)
                 loop.run_until_complete(comm.save(audio_path))
                 loop.close()
-            except Exception as e:
-                # 若在线 TTS 失败，降级回系统本地语音
+            except Exception:
+                # 若在线 TTS 失败，降级回系统本地中文普通话语音
                 try:
-                    subprocess.Popen(["say", text])
+                    subprocess.Popen(["say", "-v", "Tingting", text])
                     return True
                 except Exception:
-                    return False
+                    try:
+                        subprocess.Popen(["say", text])
+                        return True
+                    except Exception:
+                        return False
 
-        # 优先使用 macOS afplay，若无则尝试其他命令行播放器
+        # 优先使用 macOS afplay 播放生成的 edge-tts 音频
         self.stop()
         try:
             self.current_process = subprocess.Popen(["afplay", audio_path])
             return True
         except FileNotFoundError:
             try:
-                subprocess.Popen(["say", text])
+                subprocess.Popen(["say", "-v", "Tingting", text])
                 return True
             except Exception:
                 return False

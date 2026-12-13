@@ -9,7 +9,7 @@
 本项目遵循标准分层与事件驱动架构，UI 层与业务逻辑完全解耦：
 
 ```
-[ GUI App (tkinter / ttk) ]
+[ GUI App (tkinter / ttk) ] ◄── (多主题/液态玻璃) ─── [ Theme System (fancy_themes) ]
        │ 订阅事件 / 派发操作
        ▼
 [ Timer Engine ] ◄── (10min 节拍) ───► [ Intake Parser (AST/Fuzzy 分拣) ]
@@ -18,7 +18,7 @@
 [ Briefing Engine ] ◄─────────────────► [ Board Engine (四级看板持久化) ]
        │
        ▼
-[ Voice Service (Edge-TTS + afplay) ]
+[ Voice Service (Edge-TTS + afplay + Mandarin Fallback) ]
 ```
 
 ### 1. 计时与节拍引擎 (`src/tomato_clock/timer_engine.py`)
@@ -52,18 +52,41 @@
 ### 5. 语音发声门面 (`src/tomato_clock/voice_service.py`)
 - **合成层**: 调用 `edge-tts` 异步 API，生成微软神经元普通话音频（默认 `zh-CN-XiaoxiaoNeural`），以文本 MD5 哈希建立本地文件缓存。
 - **播放层**: 针对 macOS 调用原生 `/usr/bin/afplay` 实现非阻塞音频硬件回放，防止主界面卡顿。
-- **容灾降级**: 若网络异常或 Edge-TTS 报错，静默降级为系统原生 `say` 命令。
+- **双重容灾降级**: 若网络不可达或 Edge-TTS 服务故障，自动降级为系统原生普通话发音命令（针对 macOS 明确调用 `say -v Tingting`），彻底杜绝方言与未配置语音问题。
+
+### 6. 主题引擎与液态毛玻璃渲染 (`src/tomato_clock/fancy_themes/`)
+- **数据结构**: `GUITheme` 包含深浅背景色调、前景色系、状态色、高光反射颜色 (`glass_reflect_specular`)、窗口透明度参数 (`window_alpha`) 与毛玻璃模糊深度。
+- **四款预设主题**:
+  - `liquid_glass` (macOS 液态毛玻璃旗舰款)
+  - `glassmorphic_island` (灵动海岛深色胶囊款)
+  - `cyberpunk_neon` (赛博霓虹极光款)
+  - `pro_studio` (专业炭黑录音棚款)
+- **跨平台窗口特效适配**:
+  - macOS 系统级透明：`wm_attributes("-alpha", alpha)` 与窗口无缝缩放。
+  - Web & MG 视频渲染器：通过 CSS `backdrop-filter: blur(Npx)` 与次表面光漫射真实重现。
+
+### 7. 灵动胶囊动态尺寸缩放机制
+- 解决 Tkinter 窗口无法缩至最小限制以下的问题：
+  - 进入全景模式：恢复 `root.minsize(380, 500)`，`geometry("920x660")`。
+  - 进入胶囊模式：动态解除约束，设定 `root.minsize(320, 48)`，`geometry("640x52")`。
 
 ---
 
 ## 二、测试体系与质量门禁
 
-项目集成 36 项自动化单元与集成测试，覆盖率涵盖底层引擎到 UI 交互：
-- **契约测试**: 验证治理结构规范与记忆层出口。
-- **边界测试**: 10 分钟整秒事件触发、持久化读写、自然语言提取边界。
-- **UI 冒烟与交互测试**: 模拟输入提交、弹窗确认拦截、置顶与折叠状态切换。
+项目践行严格测试先行原则，当前自动化测试用例共计 **43 项**，覆盖全部模块：
 
-运行测试命令：
-```bash
-python3 -m unittest discover -s tests -v
-```
+1. **测试用例分布**:
+   - `test_timer_engine.py`: 专注/暂停/重置状态转换与 10 分钟边界条件。
+   - `test_board_engine.py`: 四级看板 CRUD、阻塞状态联动。
+   - `test_intake_parser.py`: 模糊输入分拣、时间抽取与意图契约。
+   - `test_briefing_engine.py`: 晨间、整点、晚报及哄睡脚本渲染。
+   - `test_voice_service.py`: Edge-TTS 缓存击中与系统发声降级。
+   - `test_game_ideas.py`: 独立游戏点子轮转与采纳逻辑。
+   - `test_liquid_glass.py`: 液态玻璃主题加载、透光调节与参数校验。
+
+2. **门禁执行指令**:
+   ```bash
+   python3 -m unittest discover -s tests -v
+   ```
+   **测试全量通过率指标必须保持在 100% (43/43 Passing)**。

@@ -1,0 +1,74 @@
+{
+  "frames": [
+    {
+      "step": 1,
+      "action": "01_initial_state",
+      "caption": "应用启动：极简番茄盘 + 四级吞吐看板 + 灵感轮播池初始化",
+      "file": "frame_01_01_initial_state.svg",
+      "timestamp": 1797085463.031858,
+      "time_str": "25:00",
+      "status": "IDLE · 待命",
+      "is_compact": false
+    },
+    {
+      "step": 2,
+      "action": "02_carousel_rotation",
+      "caption": "灵感轮转：一键换一个，轮播品类创新机制与受众买点",
+      "file": "frame_02_02_carousel_rotation.svg",
+      "timestamp": 1797085463.0390809,
+      "time_str": "25:00",
+      "status": "IDLE · 待命",
+      "is_compact": false
+    },
+    {
+      "step": 3,
+      "action": "03_focus_started",
+      "caption": "开启专注：时钟开始倒计时，每10分钟节拍器自动启动",
+      "file": "frame_03_03_focus_started.svg",
+      "timestamp": 1797085463.0697012,
+      "time_str": "24:58",
+      "status": "FOCUS",
+      "is_compact": false
+    },
+    {
+      "step": 4,
+      "action": "04_ten_min_interval_check",
+      "caption": "10分钟节拍触发：Edge-TTS语音唤醒，推送当前轮转灵感给人类裁决",
+      "file": "frame_04_04_ten_min_interval_check.svg",
+      "timestamp": 1797085463.08576,
+      "time_str": "14:58",
+      "status": "FOCUS",
+      "is_compact": false
+    },
+    {
+      "step": 5,
+      "action": "05_idea_accepted",
+      "caption": "成果沉淀：已满意点子自动飞入【今日任务】已完成清单，吃掉死便签",
+      "file": "frame_05_05_idea_accepted.svg",
+      "timestamp": 1797085463.094788,
+      "time_str": "14:58",
+      "status": "FOCUS",
+      "is_compact": false
+    },
+    {
+      "step": 6,
+      "action": "06_morning_routine",
+      "caption": "晨间习惯播报：引导温水代谢、远眺、脊椎拉伸与首要心流对齐",
+      "file": "frame_06_06_morning_routine.svg",
+      "timestamp": 1797085463.095294,
+      "time_str": "14:58",
+      "status": "FOCUS",
+      "is_compact": false
+    },
+    {
+      "step": 7,
+      "action": "07_compact_floating_mode",
+      "caption": "悬浮模式：一键折叠右侧看板，极简置顶小窗轻巧浮动在屏幕一角",
+      "file": "frame_07_07_compact_floating_mode.svg",
+      "timestamp": 1797085463.102162,
+      "time_str": "14:58",
+      "status": "FOCUS",
+      "is_compact": true
+    }
+  ]
+}
