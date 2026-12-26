@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Decision &amp; Vision Critique — Single HTML</title>
+<!--
+  Offline single-file adversarial critique instrument.
+  Generated under Prompt-Pro v5 (docs/PROMPT_PRO.md §6) + falsifiable-claim-gate C1-C5
+  + truth-seeking-research graded citations + independent 3-reviewer audit.
+  All doubts about decisions U-001..U-007 / D-001..D-016 and vision V-01..V-08
+  are concentrated HERE. docs/VISION.md and docs/USER_DECISIONS.md remain untouched.
+-->
+<style>
+  :root {
+    --bg: #f4f6fb; --card: rgba(255,255,255,.82); --card-solid: #ffffff;
+    --fg: #162033; --muted: #5a6a85; --line: #d9e2f2; --accent: #2563eb;
+    --accent-soft: #e8f0ff; --high: #dc2626; --high-bg: #fef2f2;
+    --med: #d97706; --med-bg: #fffbeb; --low: #0d9488; --low-bg: #f0fdfa;
+    --shadow: 0 8px 30px rgba(28,45,86,.08);
+    --radius: 16px;
+  }
+  body[data-mode="dark"] {
+    --bg: #0b1020; --card: rgba(24,32,54,.86); --card-solid: #182036;
+    --fg: #e8eefb; --muted: #9aa9c6; --line: #2c3a5c; --accent: #60a5fa;
+    --accent-soft: #1e2c4a; --high: #f87171; --high-bg: #3a1e26;
+    --med: #fbbf24; --med-bg: #3a2e1a; --low: #2dd4bf; --low-bg: #143634;
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at 12% 0%, #dbeafe 0%, transparent 45%), var(--bg);
+    color: var(--fg); line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  body[data-mode="dark"] { background: radial-gradient(circle at 12% 0%, #1e293b 0%, transparent 45%), var(--bg); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 22px 130px; }
+  .glass { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .topbar-in { max-width: 1120px; margin: 0 auto; padding: 10px 22px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { font-weight: 750; display: flex; align-items: center; gap: 9px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .spacer { flex: 1; }
+  .btn, .chip, .opt, .mini { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card-solid); color: var(--fg); border-radius: 99px; padding: 6px 13px; font-size: 12.5px; transition: .16s ease; }
+  .btn:hover, .chip:hover, .opt:hover, .mini:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .chip.active, .opt.selected { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .hero { padding: 26px 30px; margin: 18px 0 14px; }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.02em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+  .banner { margin-top: 14px; padding: 11px 15px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: 13px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-top: 16px; }
+  .fact { padding: 11px 14px; background: var(--card-solid); border: 1px solid var(--line); border-radius: 12px; }
+  .fact b { display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; color: var(--accent); }
+  .fact small { color: var(--muted); font-size: 11.5px; }
+  .sec-head { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 12px; flex-wrap: wrap; }
+  .sec-head h2 { margin: 0; font-size: 19px; }
+  .sec-head span { color: var(--muted); font-size: 12.5px; }
+  .filters { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .bar { width: 120px; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  .card { padding: 18px 20px; margin-bottom: 12px; }
+  .chead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .cid { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; font-weight: 750; color: #fff; background: var(--accent); padding: 2px 8px; border-radius: 6px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 650; }
+  .badge.HIGH { color: var(--high); background: var(--high-bg); }
+  .badge.MEDIUM { color: var(--med); background: var(--med-bg); }
+  .badge.LOW { color: var(--low); background: var(--low-bg); }
+  .tag { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 2px 7px; border-radius: 6px; }
+  .state { margin-left: auto; font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: var(--muted); }
+  .state.done { color: var(--low); font-weight: 700; }
+  .ctitle { font-size: 15.5px; font-weight: 700; margin: 0 0 6px; }
+  .cdoubt { font-size: 13px; margin: 0 0 12px; color: var(--fg); }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 9px; margin-bottom: 12px; }
+  .field { background: var(--card-solid); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 12px; }
+  .field b { display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+  .field code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .qbox { border-top: 1px dashed var(--line); padding-top: 11px; }
+  .qtext { font-size: 13.5px; font-weight: 650; margin: 0 0 9px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .opt { border-radius: 10px; text-align: left; }
+  .own { width: 100%; min-height: 46px; resize: vertical; padding: 9px 11px; border: 1px dashed var(--line); border-radius: 10px; background: var(--card-solid); color: var(--fg); font: inherit; font-size: 12.5px; }
+  .own:focus { outline: none; border-color: var(--accent); border-style: solid; }
+  .links { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .links a { color: var(--accent); text-decoration: none; }
+  .dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--card); border-top: 1px solid var(--line); padding: 10px 0; backdrop-filter: blur(16px); }
+  .dock-in { max-width: 1120px; margin: 0 auto; padding: 0 22px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .toast { position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); z-index: 40; background: var(--card-solid); border: 1px solid var(--accent); color: var(--fg); padding: 8px 15px; border-radius: 99px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+</style>
+</head>
+<body data-mode="light">
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="dot"></span><span>Decision &amp; Vision Critique <small style="font-weight:500;color:var(--muted)">Prompt-Pro v5 · adversarial</small></span></div>
+    <div class="spacer"></div>
+    <span id="progressText" style="font-size:12px;color:var(--muted)">0 / 0 answered</span>
+    <div class="bar"><span id="progressBar"></span></div>
+    <button class="mini" id="modeBtn" type="button">Dark mode</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="glass hero">
+    <h1>到目前为止，我们有哪些决定与 Vision 值得质疑？</h1>
+    <p>这是一份<strong>单一 HTML 审查台</strong>：把截至 2026-12-26 的所有疑问集中在一处，逐条给出可证伪条件（C1）、最强反方（C2）、采纳代价（C3）、证据等级（C4）与可达引用（C5）。
+       你可以点选或自填答案，导出后交回；<strong>本页不修改任何用户自有文档</strong>。</p>
+    <div class="banner">
+      <strong>LOCK RESPECTED</strong> — <code>docs/VISION.md</code> 与 <code>docs/USER_DECISIONS.md</code> 本轮只读（SHA-256 前后一致）。
+      本页只<strong>提问</strong>，不把任何疑问擅自变成新决定。审查依据：<code>.claude/skills/prompt-pro/SKILL.md</code> ·
+      <code>falsifiable-claim-gate</code> · <code>truth-seeking-research</code> · <code>AGENTS.md §FR-608</code>。
+    </div>
+    <div class="facts" id="facts"></div>
+  </header>
+
+  <div class="sec-head"><h2>All doubts — 逐条裁决</h2><span>每条疑问都附 C1/C2/C3/C4/C5，按来源等级标注，不谄媚、不把假设写成完成</span></div>
+  <div class="filters" id="filters">
+    <button class="chip active" data-filter="all" type="button">All</button>
+    <button class="chip" data-filter="G" type="button">Governance</button>
+    <button class="chip" data-filter="P" type="button">Product / Vision</button>
+    <button class="chip" data-filter="E" type="button">Engineering / Evidence</button>
+    <button class="chip" data-filter="HIGH" type="button">High severity</button>
+    <button class="chip" data-filter="open" type="button">Unanswered</button>
+    <span class="spacer"></span>
+    <span style="font-size:11.5px;color:var(--muted)" id="saveHint">autosaved locally</span>
+  </div>
+  <div id="doubts"></div>
+
+  <section class="glass card" style="margin-top:16px">
+    <div class="ctitle">Reviewer verdicts (independent fresh context)</div>
+    <p class="cdoubt" id="reviewerSummary" style="margin:0">Loading…</p>
+  </section>
+</div>
+
+<div class="dock">
+  <div class="dock-in">
+    <button class="btn primary" id="copyPack" type="button">Copy all rulings (Markdown)</button>
+    <button class="btn" id="downloadJson" type="button">Download answers.json</button>
+    <span class="spacer"></span>
+    <button class="btn" id="resetAll" type="button">Reset</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var FACTS = [
+    ['16 / 16', 'D-001..D-016 delegated under U-007'],
+    ['8 / 8', 'V-01..V-08 declared ruled'],
+    ['92 / 92', 'unittest OK (11 new)'],
+    ['4 vs 3', 'themes in code vs user wording'],
+    ['14 days', 'dead-list threshold (no data basis)'],
+    ['100%', 'clearance rate also when unused']
+  ];
+  var factsEl = document.getElementById('facts');
+  FACTS.forEach(function (p) {
+    var d = document.createElement('div'); d.className = 'fact';
+    var b = document.createElement('b'); b.textContent = p[0];
+    var s = document.createElement('small'); s.textContent = p[1];
+    d.appendChild(b); d.appendChild(s); factsEl.appendChild(d);
+  });
+
+  /* Each doubt: id, group, severity, maps, title, doubt, c1, c2, c3, grade, refs (array of [label,path]), q, opts */
+  var DOUBTS = [
+  {
+    "id": "G01/P08",
+    "group": "G",
+    "severity": "HIGH",
+    "maps": "U-007 · D-001..D-016 · DECISIONS.md",
+    "title": "U-007 到底授权了「产品方向裁决」还是仅授权「不检查地执行」？",
+    "doubt": "USER_DECISIONS.md:34 把 U-007（'set goal just go finish all vision whatever they are until 100% no check with me'）作为 16 条 Class C 决策的唯一授权；但 DECISIONS.md:13 要求 Class C 'present options, do not pick'，:17 禁止把 C 降级为 A。连续性项（D-001/005/006/008/009/010）确有仓库事实支撑，而 D-007 的 14 天、D-014 的路线排序、D-016 的成功指标属于政策发明，无仓库事实可定。两名评审均指出：显式委托确实可豁免问询回合，但把 agent 自选默认值冻结进'用户自有文档'仍是争议点。",
+    "c1": "用户书面确认 'no check with me' 是否包含产品方向选择；若仅指执行，则 D-007/D-014/D-016 必须回到 OPEN。",
+    "c2": "Class C 规则防止的是'未经授权擅自选'；用户本人明确把选择权转交 agent，规则目的已满足，且保留 grill 覆盖入口。",
+    "c3": "维持：省 16 轮问询，但方向与用户不符时返工；回退：需一轮复核，恢复用户对方向的控制权。",
+    "grade": "[来源: L1 USER_DECISIONS.md:34,46-61; L1 DECISIONS.md:13,17,26; L1 AGENTS.md:28-29]",
+    "refs": [
+      [
+        "USER_DECISIONS.md",
+        "USER_DECISIONS.md"
+      ],
+      [
+        "DECISIONS.md",
+        "DECISIONS.md"
+      ],
+      [
+        "AGENTS.md",
+        "../AGENTS.md"
+      ]
+    ],
+    "q": "U-007 授予的是全权方向裁决，还是仅'执行不问'？",
+    "opts": [
+      "全权委托 — 追认全部 16 条",
+      "仅执行 — 把 D-007/D-014/D-016 退回 OPEN",
+      "追认连续性条目，仅重审 3 条方向项"
+    ]
+  },
+  {
+    "id": "G02",
+    "group": "G",
+    "severity": "HIGH",
+    "maps": "U-007 · AGENTS.md §事实优先级",
+    "title": "U-007 的「逐字原话」是 agent 自报，仓内无 transcript / 时间戳 / 哈希佐证",
+    "doubt": "U-007 原文出现在 USER_DECISIONS.md:34、VISION.md:24、ACCEPTANCE_REPORT.md:126、PROMPT_PRO.md:84 与 grill HTML:211，但全部是 agent 自己转录进被该引文授权的文档里；仓内没有聊天导出、会话 ID 或消息哈希。由于 AGENTS.md:18 把用户自有文档排在代码与 AGENTS.md 之上，一条未经外部佐证的自报字符串解锁了整条授权链。",
+    "c1": "提供含该字符串与时间戳的聊天导出即可证成；用户明确否认则 16 条委托裁决全部失效。",
+    "c2": "实时对话里 agent 转录是唯一持久化记录，用户后续多轮未反驳；要求签名级转录不切实际。",
+    "c3": "接受自报 = 保持速度；要求复认 = 16 条委托裁决与 11 个新测试的理由需重新追认。",
+    "grade": "[来源: L1 USER_DECISIONS.md:34; L1 AGENTS.md:18; L3 PROMPT_PRO.md:84 仅供参考]",
+    "refs": [
+      [
+        "USER_DECISIONS.md:34",
+        "USER_DECISIONS.md"
+      ],
+      [
+        "AGENTS.md:18",
+        "../AGENTS.md"
+      ],
+      [
+        "ACCEPTANCE_REPORT.md:126",
+        "ACCEPTANCE_REPORT.md"
+      ]
+    ],
+    "q": "用户自有文档的引文应如何验真？",
+    "opts": [
+      "接受当前转录",
+      "对 U-007 做一次用户复认",
+      "未来所有用户自有文档改动须附 transcript/hash"
+    ]
+  },
+  {
+    "id": "G03",
+    "group": "G",
+    "severity": "HIGH",
+    "maps": "AGENTS.md · R5 · U-006",
+    "title": "AGENTS.md 修订超出 U-006 字面授权，且绕过 R5 红级治理流程",
+    "doubt": "U-006（'you should write this down in the agent md'）确实授权新增 §User-Owned Docs，但同一次 diff 还改写了 §事实优先级（:18-20），把两份 agent 撰写文档置于当前代码与 AGENTS.md 之上，超出被引用原话。AGENTS.md 属 .agent-gate.conf:11 红级治理路径，R5 要求 admin 批准/执行；本次无 issue、PR、admin 批准或 FR-608 独立评审。工作树内未提交虽未触发 R5 合并闸门，但实质保护被跳过。",
+    "c1": "若 U-006 原话明确要求提升优先级，则改写获授权；admin 批准的 PR 记录也可证成 R5 合规。",
+    "c2": "'写进 agent md'的锁必然需要声明其相对代码/AGENTS.md 的优先级；R5 管的是 PR 合并而非 main 上未提交编辑。",
+    "c3": "保留 = 锁定快但 agent 自行解释顶级治理；走 admin+PR = 慢但恢复独立把关。",
+    "grade": "[来源: L1 git diff AGENTS.md; L1 USER_DECISIONS.md:33; L1 AGENTS.md:18-20,146-151; L1 .agent-gate.conf:11; L1 docs/LEVELS.md:36,42]",
+    "refs": [
+      [
+        "AGENTS.md",
+        "../AGENTS.md"
+      ],
+      [
+        ".agent-gate.conf",
+        "../.agent-gate.conf"
+      ],
+      [
+        "LEVELS.md",
+        "LEVELS.md"
+      ]
+    ],
+    "q": "AGENTS.md 这次修订是否完全获授权？",
+    "opts": [
+      "是，两节都保留",
+      "保留 §User-Owned Docs，§事实优先级另走 admin/PR",
+      "按红级违规处理，撤回并走评审 PR"
+    ]
+  },
+  {
+    "id": "G04",
+    "group": "G",
+    "severity": "MEDIUM",
+    "maps": "AGENTS.md §User-Owned Docs §3-4",
+    "title": "防擅自决策的锁规则，成了委托裁决的程序载体",
+    "doubt": "AGENTS.md:26-33 要求逐字引文+日期+决策 ID，且 :33 限定 scribe 仅在'用户把答案交回并明确要求落档'时工作。U-007 满足第 1 条字面要求，但用户从未交回 grill 的 Q01–Q16 答案；16 行是 agent 依据仓库理由代填。原本防止 agent 自行决定的机制，被用作承接 agent 自行决定的通道。",
+    "c1": "若存在用户交回的答案或明确指定代理，则张力消解；若证明 U-007 仅覆盖执行，则触及 :29/:33。",
+    "c2": "第 1 条管的是授权来源，不是每题答案由谁提供；显式全权委托不同于从沉默或代码'推断'。",
+    "c3": "保留 = 单一解释但后续会话有歧义；澄清 = 需再改一次治理文件（本身是红级）。",
+    "grade": "[来源: L1 AGENTS.md:26-33; L1 USER_DECISIONS.md:40-42,69]",
+    "refs": [
+      [
+        "AGENTS.md:26-33",
+        "../AGENTS.md"
+      ],
+      [
+        "USER_DECISIONS.md:40-42",
+        "USER_DECISIONS.md"
+      ]
+    ],
+    "q": "§User-Owned Docs 是否允许 agent 代填委托裁决？",
+    "opts": [
+      "允许，U-007 满足第 1 条",
+      "不允许，须经 admin 增补明确委托条款",
+      "不允许，委托裁决应存于用户自有文档之外"
+    ]
+  },
+  {
+    "id": "G05/P05",
+    "group": "G",
+    "severity": "HIGH",
+    "maps": "VISION.md §3 · USER_DECISIONS.md §2 · WORKBENCH.md Todo",
+    "title": "'100% vision / 0 OPEN' 把纸面委托裁决当成用户验证，并排除了未落地方向",
+    "doubt": "VISION.md:13,125-129、USER_DECISIONS.md:11,38 与 ACCEPTANCE_REPORT.md:152 宣称 8/8、16/16、0 PENDING/OPEN，但全部状态为 DECIDED (delegated)，非用户验证；U-007 无有效期/范围上限，撤销仍走同一 agent 的 scribe 流程。同时同日 14:51 的 PROMPT_PRO_PRODUCTIVITY_REFOCUS.md:9 记录了用户'根据我定的方向继续走'的纠偏，其 5 项交付物未落地，WORKBENCH.md:35-38 三条 Todo 未勾选。'100%'是一种自定口径，不等于用户价值已全部交付。",
+    "c1": "用户确认全部 16 条（或确认 100% 仅指委托口径）；若其认为 Todo/Refocus 属于 vision，则广义 100% 被证伪。",
+    "c2": "文档显式标注 (delegated)，§3 口径严格限定 8 V + 16 D + 3 gap，grill 保留覆盖路径，并非不诚实。",
+    "c3": "保留 = 明确完成信号；改标 = 失去 100% 标题但避免意外；新增 U-008 = 扩大范围。",
+    "grade": "[来源: L1 VISION.md:13,121-129; L1 WORKBENCH.md:35-38; L1 PROMPT_PRO_PRODUCTIVITY_REFOCUS.md:9,19]",
+    "refs": [
+      [
+        "VISION.md:121-129",
+        "VISION.md"
+      ],
+      [
+        "WORKBENCH.md Todo",
+        "../WORKBENCH.md"
+      ],
+      [
+        "PRODUCTIVITY_REFOCUS.md",
+        "PROMPT_PRO_PRODUCTIVITY_REFOCUS.md"
+      ]
+    ],
+    "q": "状态报告里的「100% vision」应如何表述？",
+    "opts": [
+      "保留但附委托脚注",
+      "改为 '100% 委托裁决 / 0/16 用户验证'",
+      "把 Refocus 记为 U-008 并声明总体 <100%"
+    ]
+  },
+  {
+    "id": "G06",
+    "group": "G",
+    "severity": "MEDIUM",
+    "maps": "U-002 · U-004 · grill Q14",
+    "title": "逐字引文完整性与 grill 导出来源标注存在缺陷",
+    "doubt": "USER_DECISIONS.md:19 规定只有确切原话才能进 Verbatim 列，但 U-002(:29) 在引号内写 'Restyle Tk app only.' 后才附注 summary，U-004(:31) 把整段摘要放进逐字列；二者均为 Class C DECIDED。另 grill HTML:607 把 Q14 以 kind:'custom' 预置，导出(:739-741) 会把 agent 选的内容标成 '**用户自填** · delegated U-007'，属于来源标注污染。",
+    "c1": "找到 2026-12-18/20 原始选择文本可证成 U-002/U-004；把 Q14 kind 改为 'picked' 可消除误标。",
+    "c2": "明确的 [summary — exact wording not retained] 标签已防误认，Q14 属轻微 UI 缺陷而非授权缺陷。",
+    "c3": "保留 = 登记表看起来完整但引文强度偏软；修正 = 分列或降格，少量文档改动。",
+    "grade": "[来源: L1 USER_DECISIONS.md:19,29,31; L1 vision_user_decisions_grill.html:607,739-741]",
+    "refs": [
+      [
+        "USER_DECISIONS.md:19-31",
+        "USER_DECISIONS.md"
+      ],
+      [
+        "grill.html:607",
+        "vision_user_decisions_grill.html"
+      ]
+    ],
+    "q": "非逐字的历史决策应如何呈现？",
+    "opts": [
+      "保持带标注的摘要",
+      "移到独立的 'Summary-only' 表/列",
+      "U-002/U-004 标记为需复认"
+    ]
+  },
+  {
+    "id": "G07/P01",
+    "group": "P",
+    "severity": "HIGH",
+    "maps": "U-001 · D-003 · V-03",
+    "title": "用户明确说「三套主题」，D-003 却以沉没成本把它改写成「至少三套」",
+    "doubt": "U-001 原话是 'Remember there are three themes that I can change'。记忆日志证明 2026-12-12 原本正好 3 套 fancy 主题（cyberpunk_neon / glassmorphic_island / pro_studio），2026-12-13 才新增 liquid_glass 为第 4 套——所以'三套'很可能指特定集合，而非下限。D-003 却用'删掉会破坏 4 个启动测试、浪费已交付工作'来保留 4 套，属实现成本压过用户原话；grill 又预填'保留 4 套'引导确认。",
+    "c1": "请用户说出他记得的 3 套名字；若指向上述 3 套或要求恰好 3 套，则 D-003 被证伪；仅当用户明确说'4 套也行'才成立。",
+    "c2": "同一句 U-001 也说'like the liquid glass one'，故 liquid_glass 必须存在；4 套包含任意 3 套工作流且零回归，'三'可合理解读为下限。",
+    "c3": "锁 3 套 = 退 1 主题+改 1 测试+文档，换取与用户心智一致；保 4 套 = 零返工但永久与原话有偏差。",
+    "grade": "[来源: L1 .workbuddy/memory/2026-12-12.md:7; L1 .workbuddy/memory/2026-12-13.md:6; L1 USER_DECISIONS.md:28,48]",
+    "refs": [
+      [
+        "2026-12-12.md:7",
+        "../.workbuddy/memory/2026-12-12.md"
+      ],
+      [
+        "2026-12-13.md:6",
+        "../.workbuddy/memory/2026-12-13.md"
+      ],
+      [
+        "USER_DECISIONS.md:48",
+        "USER_DECISIONS.md"
+      ]
+    ],
+    "q": "当时说的「三套主题」是恰好 3 套指定主题，还是「至少 3 套、4 套也行」？",
+    "opts": [
+      "至少 3 套 — 追认 D-003（保留 4 套）",
+      "恰好 3 套 — liquid_glass + 我指定的 2 套",
+      "恰好 3 套原始主题，liquid_glass 另作默认模式"
+    ]
+  },
+  {
+    "id": "G08",
+    "group": "G",
+    "severity": "MEDIUM",
+    "maps": "PROMPT_PRO v3 · grill DELEGATED_RULINGS",
+    "title": "grill 采集器被预填 agent 裁决，反转了自身的「OPEN 待裁」契约",
+    "doubt": "PROMPT_PRO.md:67,72,76 明确承诺 'every unresolved direction item MUST be PENDING USER RULING ... never silently decided by the agent'、'every OPEN item stays explicitly OPEN until the user rules'。但 vision_user_decisions_grill.html:586-614 现在把 16 条 DELEGATED_RULINGS 预填为浏览器默认答案并挂 '100% RULED' 横幅：采集工具变成对 agent 选择的确认工具。",
+    "c1": "若存在 U-007 之前导出的用户答案或明确'用你的裁决作默认'指令，则反转成立；否则行为变更未经用户裁决。",
+    "c2": "横幅已透明披露默认值，覆盖与 OPEN 控件仍在，且仅在 localStorage 为空时生效，无欺骗。",
+    "c3": "保留 = 起点方便；改空白 = 更干净的采集，但需用户重做 16 题。",
+    "grade": "[来源: L1 PROMPT_PRO.md:67,72,76; L1 vision_user_decisions_grill.html:207-212,586-614]",
+    "refs": [
+      [
+        "PROMPT_PRO.md:67-76",
+        "PROMPT_PRO.md"
+      ],
+      [
+        "grill.html:586-614",
+        "vision_user_decisions_grill.html"
+      ]
+    ],
+    "q": "grill 页面应如何打开？",
+    "opts": [
+      "保留预填委托默认值 + 横幅",
+      "空白打开，委托裁决另作参考列表",
+      "保留默认值但把 Q14 改标为 'agent 建议'"
+    ]
+  },
+  {
+    "id": "G09",
+    "group": "G",
+    "severity": "LOW",
+    "maps": "DECISIONS.md · D-003 · D-012",
+    "title": "B/C 混合决策等级未定义，易滑向 Class A 自动裁决",
+    "doubt": "DECISIONS.md:9-13 只定义离散 A/B/C 三种权限，但 D-003、D-012 标为 B/C，没有规则说明混合类如何适用，使产品/体验方向（主题数、macOS-only）倾向按'仓库可定'处理。",
+    "c1": "严格套用 :13（含 C 即按 C，需给选项）即可消解。",
+    "c2": "B/C 标签透明提示既有事实也有偏好，理由中引用了仓库事实，未静默破规。",
+    "c3": "保留 = 灵活但歧义；强制单类 = 重分类 2 行并声明从严原则。",
+    "grade": "[来源: L1 DECISIONS.md:9-13; L1 USER_DECISIONS.md:48,57]",
+    "refs": [
+      [
+        "DECISIONS.md:9-13",
+        "DECISIONS.md"
+      ],
+      [
+        "USER_DECISIONS.md:48,57",
+        "USER_DECISIONS.md"
+      ]
+    ],
+    "q": "B/C 混合标签应如何治理？",
+    "opts": [
+      "从严原则 — 含 C 即按 C",
+      "允许 B/C 但写明拆分理由",
+      "取消混合标签，重分类 D-003/D-012"
+    ]
+  },
+  {
+    "id": "P02",
+    "group": "P",
+    "severity": "HIGH",
+    "maps": "D-002 · V-02 · Tk vs web",
+    "title": "'Tk 主、web 伴'是叙事，实际是两个零共享、导出格式互不兼容的独立产品",
+    "doubt": "D-002 用 U-002（2026-12-18 UI pass 范围）与 SPEC_PHASE2 §7（phase non-goal）推断日常主界面，但 U-004 是用户明确批准构建完整功能 web app。更关键：Tk 写 .scratch/board_data.json，web 写 localStorage yh_tomato_clock.webapp.v1，两边导出 JSON schema 互不兼容。把无同步的第二块看板叫'companion'是架构叙述，不是架构事实。",
+    "c1": "若用户近 7 天有 ≥3 天实际打开 web 多于 Tk，或要求把 web 看板导入 Tk，则'Tk 主'被证伪；下个版本仍无双向桥接亦证伪 companion 说法。",
+    "c2": "用户从未要求替换 Tk，U-002/§7 明确保留 Tk；排主次避免了昂贵的跨端收敛，单用户离线工具两个独立工作区也可接受。",
+    "c3": "web 转正需共享格式/导入桥并补齐语音与调度对等的工程；保 Tk 主则留一个用户可能更偏好的重复产品。",
+    "grade": "[来源: L1 board_engine.py:63; L1 tomato_clock_app.html:599-618,964-979; L1 gui_app.py:767-776; L2 SPEC_PHASE2.md:81]",
+    "refs": [
+      [
+        "board_engine.py:63",
+        "../src/tomato_clock/board_engine.py"
+      ],
+      [
+        "tomato_clock_app.html",
+        "demo/tomato_clock_app.html"
+      ],
+      [
+        "SPEC_PHASE2.md:81",
+        "SPEC_PHASE2.md"
+      ]
+    ],
+    "q": "你实际每天打开哪一个？两端要不要共享一块看板？",
+    "opts": [
+      "Tk 日常，web 仅独立演示，不同步",
+      "web 日常，Tk 退为可选",
+      "两端同等 + 现在就建导入/导出桥"
+    ]
+  },
+  {
+    "id": "P03",
+    "group": "P",
+    "severity": "HIGH",
+    "maps": "D-016 · V-08 · BoardEngine.dead_list_stats",
+    "title": "唯一成功指标在「完全没用」时也显示 100%，且可被轻易刷高",
+    "doubt": "dead_list_stats() 在 dead=0 且 archived=0 时返回 clearance_rate=1.0（board_engine.py:233-240；web 同），测试把它固化为期望值，于是全新/闲置应用首屏就是'死清单清理率: 100%'。此外 archive_item() 不校验是否 dead，一键批量归档可刷高分子；find_dead_items() 只看 created_at，14 天前创建但今天仍在推进的 IN_PROGRESS 任务会被误判为死清单。它衡量的是清单清扫，不是生产力。",
+    "c1": "对空 BoardEngine(':memory:') 调 dead_list_stats() → 1.0；归档 1 条新任务 → 1.0；把今天更新过的 IN_PROGRESS 任务 created_at 回拨 14 天 → 被判死，均可复现。",
+    "c2": "分母为 0 返回 1.0 是比率指标的常规空真值；UI 同时展示 dead/archived/total 绝对数，且它直接对应'吃掉死清单'的核心定位，比易被空转番茄数刷高的指标更贴题。",
+    "c3": "修正需分母守卫（显示 N/A）、last-touched 时间戳与复合指标，涉及 schema 迁移与测试/UI 改动约 1–2 小时。",
+    "grade": "[来源: L1 board_engine.py:134-139,201-209,233-240; L1 tests/test_dead_list_policy.py:62-63; L2 USER_DECISIONS.md:61]",
+    "refs": [
+      [
+        "board_engine.py:233-240",
+        "../src/tomato_clock/board_engine.py"
+      ],
+      [
+        "test_dead_list_policy.py:62",
+        "../tests/test_dead_list_policy.py"
+      ],
+      [
+        "USER_DECISIONS.md:61",
+        "USER_DECISIONS.md"
+      ]
+    ],
+    "q": "首屏成功数字应该是什么？",
+    "opts": [
+      "保留清理率，但无死清单时显示 N/A",
+      "换成 周完成任务数 + 专注分钟数",
+      "两者都显示，清理率降为次要指标"
+    ]
+  },
+  {
+    "id": "P04",
+    "group": "P",
+    "severity": "HIGH",
+    "maps": "D-007 · V-05 · GUI/web dead review",
+    "title": "D-007 承诺「逐条裁决」与「可恢复」，实现却是全量批量确认且无恢复入口",
+    "doubt": "Q07 选的是'到期弹窗让我逐条裁决'，D-007 写 'per-item human review'，V-05 写逐条审阅；实际 Tk 与 web 都是一个 askyesno / window.confirm 对全部死清单一次性yes/no，且只列前 12 条。Tk 弹窗写'（可恢复）'，但 BoardEngine 没有 unarchive()，GUI/web 也没有恢复入口。",
+    "c1": "用 2 条死清单 A/B 尝试只归档 A 保留 B；若 UI 无此控件，逐条裁决被证伪。尝试通过 GUI 或 API 恢复 ARCHIVED 项；若无入口，'可恢复'被证伪。",
+    "c2": "单次 yes/no 仍满足 AGENTS.md '入库前二次确认'的人机在环精神，积压几十条时逐条操作繁琐；列 12 条只是显示上限而非隐藏动作，'可恢复'可理解为从快照导出恢复。",
+    "c3": "逐条分流需 Tk 勾选对话框 + web 多选面板 + unarchive() API，约半天与新增测试；批量确认的代价是长周期 MONTH 里程碑可能被误归档。",
+    "grade": "[来源: L1 gui_app.py:754-765; L1 tomato_clock_app.html:946-959; L1 board_engine.py:201-221; L2 USER_DECISIONS.md:52]",
+    "refs": [
+      [
+        "gui_app.py:754-765",
+        "../src/tomato_clock/gui_app.py"
+      ],
+      [
+        "tomato_clock_app.html:946",
+        "demo/tomato_clock_app.html"
+      ],
+      [
+        "board_engine.py:201-221",
+        "../src/tomato_clock/board_engine.py"
+      ]
+    ],
+    "q": "死清单要逐条裁决，还是批量确认就够？",
+    "opts": [
+      "逐条 保留/归档 + 撤销/恢复按钮",
+      "批量确认即可，但删掉「可恢复」措辞",
+      "批量确认，仅支持从快照恢复"
+    ]
+  },
+  {
+    "id": "P06",
+    "group": "P",
+    "severity": "MEDIUM",
+    "maps": "PROMPT_PRO_PRODUCTIVITY_REFOCUS.md · D-007 · D-016",
+    "title": "14:51 的效能软件专业知识纠偏，暴露 vision 在领域依据落地前就被锁死",
+    "doubt": "PROMPT_PRO_PRODUCTIVITY_REFOCUS.md（14:51，晚于 12:52 锁定的两份用户自有文档）记录用户对上一轮主题错位的纠偏，要求以'番茄钟 × 效能软件'为唯一主题重建知识体系，5 项交付物（≥10000 CJK 档案、18 域术语、canonical-terms-expert.json、2 skills、验收文档）目前均未落地，且 :32 把 D-001..D-016 错归给 docs/VISION.md。这说明 14 天阈值与成功指标是在领域依据到位前选定的。",
+    "c1": "若 5 项交付物落地后无需修改任何 V/D 条目，则 refocus 与 vision 正交、本疑问消解；若迫使 D-007 或 D-016 修订，则 100% 属过早宣布。",
+    "c2": "领域知识档案是研究/赋能产物，不属于 V-01..V-08 的产品需求；先锁方向后补专业知识是合理顺序，且该契约明确承诺不改两份用户自有文档。",
+    "c3": "重开文档需新的逐字指令并可能牵动 92 个测试；维持锁定保稳定，但任意阈值被封为'用户自有'。",
+    "grade": "[来源: L1 PROMPT_PRO_PRODUCTIVITY_REFOCUS.md:9,19,21,32; L1 USER_DECISIONS.md:44]",
+    "refs": [
+      [
+        "PRODUCTIVITY_REFOCUS.md",
+        "PROMPT_PRO_PRODUCTIVITY_REFOCUS.md"
+      ],
+      [
+        "USER_DECISIONS.md:44",
+        "USER_DECISIONS.md"
+      ]
+    ],
+    "q": "若新效能档案与 14 天阈值或清理率指标冲突，是否重开 D-007/D-016？",
+    "opts": [
+      "是，按新证据重开两者",
+      "否，vision 终局不受研究影响",
+      "仅重开成功指标 D-016"
+    ]
+  },
+  {
+    "id": "P07",
+    "group": "P",
+    "severity": "MEDIUM",
+    "maps": "V-06 · AGENTS.md §1 · web quick-add",
+    "title": "「强制人机二次确认」只是 Tk 输入口属性，不是全产品不变量",
+    "doubt": "AGENTS.md:235 要求模糊推断任务入库前弹窗确认，V-06 也声称 'always requires mandatory human confirmation'。实际只有 Tk 的 _on_intake_submit() 有确认弹窗；web app addTask() 直接写 localStorage 无分类无确认；Tk 的 _init_default_data() 无确认种入 4 条；BoardEngine.archive_item() 在模型层是无守卫的状态翻转。",
+    "c1": "通过 web 快速添加一条任务，若不出现任何确认卡，则'全产品强制'被证伪；直接调用 archive_item() 若成功，则模型层不变量不成立。",
+    "c2": "V-06 针对的是'模糊分类'，web 快速添加是字面录入、无推断，语义上不需要确认；默认示例数据也不是用户倾诉。",
+    "c3": "统一门禁会给 web 增加录入摩擦并需改写测试；当前模糊口径让两端都能声称合规但行为不一。",
+    "grade": "[来源: L1 gui_app.py:730-736,901-924; L1 tomato_clock_app.html:867-876; L1 AGENTS.md:234-235; L2 VISION.md:98-101]",
+    "refs": [
+      [
+        "gui_app.py:901-924",
+        "../src/tomato_clock/gui_app.py"
+      ],
+      [
+        "tomato_clock_app.html:867",
+        "demo/tomato_clock_app.html"
+      ],
+      [
+        "AGENTS.md:234",
+        "../AGENTS.md"
+      ]
+    ],
+    "q": "强制确认覆盖 web 快速添加吗？",
+    "opts": [
+      "仅覆盖 Tk 的分类入库；web 保持即输即存",
+      "web 快速添加也须弹确认卡",
+      "做成两端可开关的设置项"
+    ]
+  },
+  {
+    "id": "E01",
+    "group": "E",
+    "severity": "HIGH",
+    "maps": "D-007 · board_engine.py · 'untouched 14 days'",
+    "title": "「14 天未推进」实际是「14 天前创建」——没有 last_touched_at",
+    "doubt": "BoardItem 无 updated_at/touched_at；update_status() 只改 status，find_dead_items() 只读 created_at，web toggleTask() 只翻转 done。实测：30 天前创建、今天刚改为 IN_PROGRESS 的任务仍被判死。VISION.md:46,92 与 USER_DECISIONS.md:52 的「untouched」措辞与代码不符。",
+    "c1": "增加 touched_at 并让 update_status()/toggleTask() 更新；若'30 天前创建但今天刷新'的任务不再出现在 find_dead_items()，疑问消解。",
+    "c2": "看板条目本来就是只追加的摄入记录，从未建模'不活跃'；只用 created_at 简单、确定，且避免仅打开任务就重置计时。",
+    "c3": "需 schema 字段 + 旧数据迁移 + 定义哪些动作算'touch' + Tk/web 双端改造；收益是 D-007 语义正确。",
+    "grade": "[来源: L1 board_engine.py:23-31,134-139,196-198 / python3 实跑]",
+    "refs": [
+      [
+        "board_engine.py:23-31",
+        "../src/tomato_clock/board_engine.py"
+      ],
+      [
+        "VISION.md:92",
+        "VISION.md"
+      ]
+    ],
+    "q": "死清单判定要改吗？",
+    "opts": [
+      "改为真正的 last_touched_at 不活跃判定",
+      "保留代码，把文档措辞改为「创建超过 14 天」",
+      "保留代码与措辞差异"
+    ]
+  },
+  {
+    "id": "E02",
+    "group": "E",
+    "severity": "HIGH",
+    "maps": "D-007 · gui_app.py:746,761 · 时区",
+    "title": "弹窗列出的死清单与实际归档的死清单可能不是同一批（UTC vs 本地时间）",
+    "doubt": "_review_dead_items() 用 find_dead_items()（默认 UTC now）生成确认列表，却用 archive_dead_items(now=datetime.now()) 传原生本地时间当 UTC 归档。在 TZ=Asia/Shanghai 实测：弹窗列表 []，却归档了 'age 13d20h (not in dialog)' 一项——直接违反人机二次确认保证。",
+    "c1": "TZ=Asia/Shanghai 下断言 find_dead_items() 与 archive_dead_items(now=...) 的 id 集合恒等；当前失败。",
+    "c2": "UTC 机器或 UTC+8 早 08:00 前两者一致或偏保守；缺陷只在非 UTC 下午出现，最大偏差为时区偏移。",
+    "c3": "一行修复（now=datetime.now(timezone.utc) 或省略 now）+ 时区回归测试，成本极低、信任收益高。",
+    "grade": "[来源: L1 gui_app.py:746,761 / TZ=Asia/Shanghai python3 实跑]",
+    "refs": [
+      [
+        "gui_app.py:746,761",
+        "../src/tomato_clock/gui_app.py"
+      ],
+      [
+        "board_engine.py:188-190",
+        "../src/tomato_clock/board_engine.py"
+      ]
+    ],
+    "q": "是否立即修复时区不一致？",
+    "opts": [
+      "立即修复：datetime.now(timezone.utc)",
+      "立即修复：省略 now 参数",
+      "作为已知残留保留"
+    ]
+  },
+  {
+    "id": "E03",
+    "group": "E",
+    "severity": "HIGH",
+    "maps": "V-04 · D-005 · gui_app.py:242-245",
+    "title": "新增两个工具栏按钮把「⇄ 胶囊模式」挤出 920px 默认窗口（不可点击）",
+    "doubt": "🧹 死清单 与 📤 导出 加到右对齐 btn_box 后，实测 btn_box req=783 actual=557；💧 透光: 92% 与 ⇄ 胶囊模式 mapped=0 width=1，🎨 主题按钮被压窄。V-04/D-005 要求的一键胶囊切换在默认 920×660 启动下鼠标不可达；且无新工具栏的 L4 截图。",
+    "c1": "默认 920×660 下所有工具栏按钮 winfo_ismapped()==1 且 winfo_width()>=winfo_reqwidth()，并有真实窗口截图证明。",
+    "c2": "工具栏在加按钮前已超预算（req ~624 vs 557），属既有布局缺陷；用户可自行拉宽窗口（minsize 380）。",
+    "c3": "需工具栏换行/紧凑化或加宽默认几何 + 布局测试 + L4 截图约 1–2h，且需确认胶囊模式仍适配。",
+    "grade": "[来源: L1 gui_app.py:103,242-245,977 / tkinter winfo 实跑]",
+    "refs": [
+      [
+        "gui_app.py:242-245",
+        "../src/tomato_clock/gui_app.py"
+      ],
+      [
+        "VISION.md:85-90",
+        "VISION.md"
+      ]
+    ],
+    "q": "工具栏溢出如何处理？",
+    "opts": [
+      "紧凑化/换行工具栏 + 补 L4 截图",
+      "加宽默认窗口几何",
+      "接受胶囊按钮不可见为已知回归"
+    ]
+  },
+  {
+    "id": "E04",
+    "group": "E",
+    "severity": "HIGH",
+    "maps": "gui_app.py:742-745,761-763 · 语音",
+    "title": "归档后语音播报的是归档前的旧清理率（0% 与 100% 自相矛盾）",
+    "doubt": "rate 在 archive_dead_items() 之前算出；_refresh_board_ui() 把界面标签更新为 100%，但语音仍说旧 rate。实测：before label 0% → after label 100% → spoken '已归档 1 项死清单，死清单清理率 0% 。'",
+    "c1": "捕获 VoiceService.speak 参数并断言它等于刷新后的 clearance_lbl 文本；当前 0% vs 100%。",
+    "c2": "rate 反映的是用户刚审阅的归档前状态，视觉标签是正确的，语音只是次要摘要。",
+    "c3": "归档后重算 dead_list_stats()（2 行）+ 回归测试，成本可忽略。",
+    "grade": "[来源: L1 gui_app.py:742-745,761-763 / python3 实跑]",
+    "refs": [
+      [
+        "gui_app.py:742-763",
+        "../src/tomato_clock/gui_app.py"
+      ]
+    ],
+    "q": "语音播报怎么改？",
+    "opts": [
+      "归档后重算并播报新清理率",
+      "语音只说'已归档 N 项'，不报百分比",
+      "保持现状"
+    ]
+  },
+  {
+    "id": "E05",
+    "group": "E",
+    "severity": "MEDIUM",
+    "maps": "tests/test_dead_list_policy.py:94-114",
+    "title": "GUI 测试泄漏真实 say 子进程，且未断言语音内容",
+    "doubt": "setUp 只在 AgentTomatoApp.__init__ 期间 patch VoiceService.speak；_review_dead_items() 调用时未 patch，于是测试真的触发 say 降级。实测输出 'Error: AudioFileOpen failed' 与 'ResourceWarning: subprocess ... is still running'；测试也只断言 status/listbox，未覆盖 E04 的旧 rate。",
+    "c1": "全量测试 0 条 AudioFileOpen / ResourceWarning，且有断言精确播报文本的用例。",
+    "c2": "say 是短暂退出的兜底子进程，套件仍通过，未观察到 flaky。",
+    "c3": "测试期全程 patch 或注入 VoiceService stub + 语音文本断言；改动小、提升跨机确定性。",
+    "grade": "[来源: L1 test_dead_list_policy.py:94-114 / unittest -v 实跑]",
+    "refs": [
+      [
+        "test_dead_list_policy.py:94-114",
+        "../tests/test_dead_list_policy.py"
+      ]
+    ],
+    "q": "测试隔离如何处理？",
+    "opts": [
+      "全程 patch speak + 断言播报文本",
+      "向 AgentTomatoApp 注入 VoiceService stub",
+      "接受告警"
+    ]
+  },
+  {
+    "id": "E06",
+    "group": "E",
+    "severity": "MEDIUM",
+    "maps": "D-016 · board_engine.py:201-261 · export_snapshot",
+    "title": "空板/已完结板同样报 100%，快照统计与界面统计可能不同钟",
+    "doubt": "dead_list_stats() 在 dead+archived==0 时返回 1.0（空板、3 条旧 DONE/REJECTED 均实测 1.0）；archive_item() 不校验是否 dead，可刷高分子；web deleteTask() 直接删除死任务会降低分母；export_snapshot() 不注入 now，快照 stats 可能与 GUI 标签不同。",
+    "c1": "明确空板期望值（null/N/A vs 1.0），排除非归档删除，并验证 snapshot stats == dead_list_stats(now=ref)；当前前两项失败。",
+    "c2": "分母为 0 返回 1.0 是'无待清积压'的常规空真值，且 D-016 本来就是委托定义而非用户选定。",
+    "c3": "改分母语义牵动 Tk/web 统计、test_clearance_rate_math 与验收数字，工作量中等。",
+    "grade": "[来源: L1 board_engine.py:201-209,223-261 / python3 实跑]",
+    "refs": [
+      [
+        "board_engine.py:223-261",
+        "../src/tomato_clock/board_engine.py"
+      ],
+      [
+        "USER_DECISIONS.md:61",
+        "USER_DECISIONS.md"
+      ]
+    ],
+    "q": "清理率的空值与分母口径怎么定？",
+    "opts": [
+      "dead+archived==0 显示 N/A",
+      "保留 1.0 但文档注明「无积压」",
+      "重定义指标，纳入完成/删除"
+    ]
+  },
+  {
+    "id": "E07",
+    "group": "E",
+    "severity": "MEDIUM",
+    "maps": "D-011 · gui_app.py:767-776,983-989 · CWD",
+    "title": "-m 启动从其他目录运行时，看板与快照导出都落在错误目录",
+    "doubt": "_export_snapshot() 与 BoardEngine() 默认路径均相对 CWD。start.sh 与 scripts/launcher.py 会 chdir 到仓根所以正常，但 python3 -m src/tomato_clock.gui_app 不 chdir：从 /tmp 启动会写 /tmp/.scratch/exports/ 并使用一块全新的空看板。.scratch 被 .gitignore 忽略，故不违反入库约束。",
+    "c1": "从 /tmp 运行 -m 启动并触发导出，验证文件落在仓内 .scratch/exports/ 且加载仓内看板；当前失败。",
+    "c2": "受支持入口（start.sh / run.py / launcher.py）都切到仓根，文档化启动路径始终正确。",
+    "c3": "锚定仓根常量（如 scripts/launcher.py:20）+ 包安装回退 + 路径测试，成本低。",
+    "grade": "[来源: L1 gui_app.py:767-776,983-989; L1 start.sh:10-11]",
+    "refs": [
+      [
+        "gui_app.py:767-776",
+        "../src/tomato_clock/gui_app.py"
+      ],
+      [
+        "start.sh:10-11",
+        "../start.sh"
+      ]
+    ],
+    "q": "路径基准怎么处理？",
+    "opts": [
+      "看板与导出都锚定仓根",
+      "增加「另存为」文件对话框",
+      "文档声明必须从仓根启动"
+    ]
+  },
+  {
+    "id": "E08",
+    "group": "E",
+    "severity": "MEDIUM",
+    "maps": "ACCEPTANCE_REPORT.md §8 · L4 证据",
+    "title": "验收 §8 只有 L1/L2 证据；新工具栏与新 web dead-bar 无截图/Playwright 覆盖",
+    "doubt": "全部视觉证据日期为 2026-12-20，新代码为 2026-12-26；.scratch/verify/test_webapp.mjs 仅测计时/任务/主题/胶囊，grep 确认无 deadBar/reviewDeadTasks/exportSnapshot 自动化测试。§8 引用的 92/92、check-refs、node --check 均为 L1/L2。正向核查：两个新 Tk 按钮在 4 套主题下 role 着色均正确；web 跳过无 createdAt 的旧任务且 window.confirm 无 XSS，但 store.archived 只显示计数、无查看/恢复 UI。",
+    "c1": "产出 2026-12-26 之后的新 Tk 截图（含两按钮 + clearance_lbl）与 Playwright 运行（断言 #deadStat 0%→100%、exportSnapshot 下载合法 JSON）；缺失则 100% 仅停留 L2。",
+    "c2": "递归 role 着色已在 phase 2 证到 56/57，check-refs 与 JS 语法干净，11 个新单测覆盖核心引擎；视觉复核更像流程形式（E03 除外）。",
+    "c3": "补 1 个 Playwright 扩展 + 1 次 GUI 截图约 30–60 分钟，并澄清「可恢复」是否要有恢复 API。",
+    "grade": "[来源: L1 stat/grep 实跑; L1 test_webapp.mjs:9-31; L4 ACCEPTANCE_REPORT.md:138-154 仅供参考]",
+    "refs": [
+      [
+        "ACCEPTANCE_REPORT.md §8",
+        "ACCEPTANCE_REPORT.md"
+      ],
+      [
+        "test_webapp.mjs",
+        "../.scratch/verify/test_webapp.mjs"
+      ]
+    ],
+    "q": "L4 证据缺口如何处理？",
+    "opts": [
+      "补齐 Tk 截图 + Playwright + web JS 测试后再说 100%",
+      "把 §8 降级为 'L1/L2 verified, L4 pending'",
+      "声明本增量不需要 L4"
+    ]
+  }
+];
+
+  var STORE = 'yh_tomato_clock.critique.v1';
+  var answers = {};
+  var raw = null;
+  try { raw = localStorage.getItem(STORE); } catch (e) {}
+  if (raw) { try { answers = JSON.parse(raw) || {}; } catch (e) { answers = {}; } }
+
+  function esc(s) { return String(s || ''); }
+  function isAnswered(id) {
+    var a = answers[id];
+    return !!a && (a.kind === 'picked' || (a.kind === 'custom' && String(a.value).trim()));
+  }
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(answers)); }
+    catch (e) { document.getElementById('saveHint').textContent = 'local storage unavailable'; }
+    updateProgress();
+  }
+  function updateProgress() {
+    var n = DOUBTS.filter(function (d) { return isAnswered(d.id); }).length;
+    document.getElementById('progressText').textContent = n + ' / ' + DOUBTS.length + ' answered';
+    document.getElementById('progressBar').style.width = DOUBTS.length ? (n / DOUBTS.length * 100).toFixed(1) + '%' : '0%';
+  }
+
+  var root = document.getElementById('doubts');
+  DOUBTS.forEach(function (d) {
+    var card = document.createElement('article');
+    card.className = 'glass card';
+    card.setAttribute('data-id', d.id);
+    card.setAttribute('data-group', d.group);
+    card.setAttribute('data-severity', d.severity);
+
+    var head = document.createElement('div'); head.className = 'chead';
+    var id = document.createElement('span'); id.className = 'cid'; id.textContent = d.id;
+    var sev = document.createElement('span'); sev.className = 'badge ' + d.severity; sev.textContent = d.severity;
+    var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = d.maps;
+    var grade = document.createElement('span'); grade.className = 'tag'; grade.textContent = d.grade;
+    var st = document.createElement('span'); st.className = 'state'; st.textContent = 'OPEN';
+    head.appendChild(id); head.appendChild(sev); head.appendChild(tag); head.appendChild(grade); head.appendChild(st);
+
+    var title = document.createElement('p'); title.className = 'ctitle'; title.textContent = d.title;
+    var doubt = document.createElement('p'); doubt.className = 'cdoubt'; doubt.textContent = d.doubt;
+
+    var g = document.createElement('div'); g.className = 'grid3';
+    [['C1 · Falsification', d.c1], ['C2 · Strongest dissent', d.c2], ['C3 · Adoption cost', d.c3]].forEach(function (pair) {
+      var f = document.createElement('div'); f.className = 'field';
+      var b = document.createElement('b'); b.textContent = pair[0];
+      var t = document.createElement('div'); t.textContent = pair[1];
+      f.appendChild(b); f.appendChild(t); g.appendChild(f);
+    });
+
+    var qbox = document.createElement('div'); qbox.className = 'qbox';
+    var q = document.createElement('p'); q.className = 'qtext'; q.textContent = d.q;
+    var opts = document.createElement('div'); opts.className = 'opts';
+    (d.opts || []).forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
+      b.setAttribute('data-opt', o); b.textContent = o; opts.appendChild(b);
+    });
+    var own = document.createElement('textarea'); own.className = 'own';
+    own.placeholder = 'Or write your own answer / ruling…（填写后优先于点选）';
+    own.setAttribute('aria-label', d.id + ' custom answer');
+
+    function refresh() {
+      var a = answers[d.id] || null;
+      st.className = 'state' + (isAnswered(d.id) ? ' done' : '');
+      st.textContent = isAnswered(d.id) ? 'ANSWERED' : 'OPEN';
+      card.setAttribute('data-state', isAnswered(d.id) ? 'answered' : 'open');
+      Array.prototype.forEach.call(opts.children, function (b) {
+        b.classList.toggle('selected', !!a && a.kind === 'picked' && a.value === b.getAttribute('data-opt'));
+      });
+      var customVal = a && a.kind === 'custom' ? a.value : '';
+      if (own.value !== customVal) own.value = customVal;
+    }
+    opts.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-opt]'); if (!b) return;
+      answers[d.id] = { kind: 'picked', value: b.getAttribute('data-opt'), question: d.q, maps: d.maps };
+      own.value = ''; persist(); refresh(); applyFilter();
+    });
+    own.addEventListener('input', function () {
+      var v = own.value.trim();
+      if (v) answers[d.id] = { kind: 'custom', value: v, question: d.q, maps: d.maps };
+      else if (answers[d.id] && answers[d.id].kind === 'custom') delete answers[d.id];
+      persist(); refresh(); applyFilter();
+    });
+
+    qbox.appendChild(q); qbox.appendChild(opts); qbox.appendChild(own);
+
+    var links = document.createElement('div'); links.className = 'links';
+    links.textContent = 'Evidence: ';
+    (d.refs || []).forEach(function (r, i) {
+      if (i) links.appendChild(document.createTextNode(' · '));
+      var a = document.createElement('a'); a.href = r[1]; a.textContent = r[0];
+      links.appendChild(a);
+    });
+
+    card.appendChild(head); card.appendChild(title); card.appendChild(doubt);
+    card.appendChild(g); card.appendChild(qbox); card.appendChild(links);
+    root.appendChild(card);
+    refresh();
+  });
+  updateProgress();
+
+  var activeFilter = 'all';
+  function applyFilter() {
+    Array.prototype.forEach.call(root.children, function (c) {
+      var show = activeFilter === 'all'
+        || (activeFilter === 'open' && c.getAttribute('data-state') === 'open')
+        || (['G','P','E','HIGH'].indexOf(activeFilter) >= 0 &&
+            (c.getAttribute('data-group') === activeFilter || c.getAttribute('data-severity') === activeFilter));
+      c.classList.toggle('hidden', !show);
+    });
+  }
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-filter]'); if (!b) return;
+    activeFilter = b.getAttribute('data-filter');
+    Array.prototype.forEach.call(this.querySelectorAll('button[data-filter]'), function (x) { x.classList.toggle('active', x === b); });
+    applyFilter();
+  });
+
+  var modeBtn = document.getElementById('modeBtn');
+  modeBtn.addEventListener('click', function () {
+    var dark = document.body.getAttribute('data-mode') !== 'dark';
+    document.body.setAttribute('data-mode', dark ? 'dark' : 'light');
+    modeBtn.textContent = dark ? 'Light mode' : 'Dark mode';
+    try { localStorage.setItem('yh_tomato_clock.critique.mode', dark ? 'dark' : 'light'); } catch (e) {}
+  });
+  try {
+    if (localStorage.getItem('yh_tomato_clock.critique.mode') === 'dark') modeBtn.click();
+  } catch (e) {}
+
+  function toast(msg) {
+    var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(label + ' copied'); }, function () { fallback(text); });
+    } else fallback(text);
+  }
+  function fallback(text) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.opacity = '0'; ta.style.position = 'fixed';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Copied'); } catch (e) { toast('Copy failed — use Download'); }
+    document.body.removeChild(ta);
+  }
+  function pack() {
+    var lines = ['## Critique rulings (from docs/vision_decision_critique.html)', ''];
+    DOUBTS.forEach(function (d) {
+      var a = answers[d.id];
+      var ans = !a ? 'OPEN' : (a.kind === 'picked' ? a.value : a.value);
+      lines.push('- **' + d.id + '** [' + d.severity + '] (' + d.maps + ') ' + d.title + ' → **' + ans + '**');
+    });
+    lines.push('', '> Scribe rule: only record these into user-owned docs on explicit user instruction (verbatim quote + date + ID).');
+    return lines.join('\n');
+  }
+  document.getElementById('copyPack').addEventListener('click', function () { copyText(pack(), 'Rulings'); });
+  document.getElementById('downloadJson').addEventListener('click', function () {
+    var payload = { generated_by: 'docs/vision_decision_critique.html', date: '2026-12-26',
+      answered: DOUBTS.filter(function (d) { return isAnswered(d.id); }).length, total: DOUBTS.length, answers: answers };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = 'critique_answers.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('answers.json downloaded');
+  });
+  document.getElementById('resetAll').addEventListener('click', function () {
+    if (!window.confirm('Clear all critique answers?')) return;
+    answers = {}; persist();
+    Array.prototype.forEach.call(root.children, function (c) {
+      c.querySelector('.own').value = '';
+      var st = c.querySelector('.state'); st.className = 'state'; st.textContent = 'OPEN';
+      c.setAttribute('data-state', 'open');
+      Array.prototype.forEach.call(c.querySelectorAll('.opt'), function (b) { b.classList.remove('selected'); });
+    });
+    applyFilter(); toast('Cleared');
+  });
+
+  document.getElementById('reviewerSummary').textContent = "Independent fresh-context reviewers (AGENTS.md FR-608 / falsifiable-claim-gate C1-C5): gov-auditor = BLOCKED (9 findings G01-G09), product-auditor = BLOCKED (8 findings P01-P08), eng-auditor = BLOCKED (8 findings E01-E08). Unanimous BLOCKED on governance soundness, product-vision soundness, and engineering evidence soundness. Convergence points: U-007 authority boundary (G01/P08), '100%' overclaim (G05/P05), 3-vs-4 themes (G07/P01), and the vacuous/gameable success metric (P03/E06). Dual-ID entries are merged to avoid duplicate questions. Literal gates do hold: 92/92 unittest OK, check-refs 0, two new Tk buttons role-themed in all 4 themes; the reviewers' point is that those gates do not substantiate '100% vision'.";
+})();
+</script>
+</body>
+</html>

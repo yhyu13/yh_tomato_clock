@@ -15,8 +15,25 @@
 
 ## 事实优先级
 
-文档冲突时：**当前代码 > 本文件 > docs/ 下旧长文**。
-产品规格冲突以 docs/spec.md 为准。本文件与角色契约冲突时以本文件为准。
+文档冲突时：**用户自有文档（docs/VISION.md、docs/USER_DECISIONS.md）> 当前代码 > 本文件 > docs/ 下旧长文**。
+产品规格冲突以 docs/spec.md 为准，但产品方向与用户决策冲突时以上述两份用户自有文档为准。
+本文件与角色契约冲突时以本文件为准。
+
+## User-Owned Docs（用户自有文档 — 只可代表用户修改）
+
+`docs/VISION.md`（愿景）与 `docs/USER_DECISIONS.md`（用户决策登记）是**用户自有文档**，一经生成即锁定：
+
+1. **仅可代表用户修改**：必须有用户在当前对话中的明确指令，逐字引用用户原话，
+   并注明日期与 `docs/USER_DECISIONS.md` 的决策 ID，写入该文件的 change log 后方可改动。
+2. **禁止 agent 自作主张**：不得自行编辑、补写、改措辞、"修错别字"、按代码同步、
+   或把 `OPEN` / `PENDING USER RULING` 项推断为已决定。沉默不等于批准。
+3. **冲突以用户自有文档为准**：代码、测试或旧文档与这两份文件冲突时，以这两份文件为准，
+   并须向用户报告冲突，不得擅自改动这两份文件去迁就代码。
+4. **grill 流程**：`docs/vision_user_decisions_grill.html` 收集用户的选择或自填答案；
+   agent 仅在用户把答案交回并明确要求落档时担任记录员（scribe），把原文照录进上述两份文档。
+
+> 本节的加入是用户明确指令 "you should write this down in the agent md" 的一次性授权；
+> 除此之外，仍遵守下文「沉淀纪律」中禁止 agent 直接编辑本文件的规定。
 
 ## Read first
 

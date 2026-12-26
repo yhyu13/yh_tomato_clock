@@ -27,6 +27,24 @@ from src.tomato_clock.board_engine import HorizonLevel, ItemStatus
 from src.tomato_clock.briefing_engine import BriefingType
 import tkinter as tk
 
+
+def _safe_ui_pump(root, passes: int = 3) -> None:
+    """Bounded, non-blocking render pump used before each frame capture.
+
+    A full event-loop update hangs forever on macOS system Python (Tk 8.5.9),
+    so this helper never enters one. update_idletasks() flushes pending
+    geometry/redraw work, and a strictly bounded number of after_idle() passes
+    drains queued idle callbacks so widgets are laid out before a frame is
+    captured. The loop is capped, so it cannot block the recorder.
+    """
+    for _ in range(max(1, passes)):
+        root.update_idletasks()
+        # after_idle callbacks run as idle tasks, so the following
+        # update_idletasks() drains them deterministically -- no full loop.
+        root.after_idle(root.update_idletasks)
+        root.update_idletasks()
+
+
 class HeadlessVirtualDisplay:
     """在无须实体显示器的环境中虚拟驱动 Tkinter 并捕获高保真矢量画面"""
     def __init__(self, output_dir: str = "docs/demo"):
@@ -39,7 +57,7 @@ class HeadlessVirtualDisplay:
 
     def capture_frame(self, action_name: str, caption: str, step_num: int) -> str:
         """捕获当前 App 的完整逻辑状态并渲染为高保真 SVG 截图"""
-        self.root.update()
+        _safe_ui_pump(self.root)
         
         # 提取当前组件真实状态
         time_str = self.app.time_display.cget("text")
@@ -341,7 +359,7 @@ class HeadlessVirtualDisplay:
         # 前进 10 分钟整，mock 掉弹窗以保证自动化录制非阻塞
         with patch("tkinter.messagebox.askyesno", return_value=True):
             self.app.timer.tick(10 * 60)
-            self.root.update()
+            _safe_ui_pump(self.root)
         f4 = self.capture_frame("04_ten_min_interval_check", "10分钟节拍触发：Edge-TTS语音唤醒，推送当前轮转灵感给人类裁决", 4)
         captured_files.append(f4)
 
@@ -617,6 +635,13 @@ class HeadlessVirtualDisplay:
             f.write(html_content)
 
 def main():
+    # B5: run the recorder under the same Tk guard used by run.py so it never
+    # drives the broken Tk 8.5 shipped with macOS system Python.
+    import sys as _sys
+    from run import ensure_supported_tk
+    # F-P1-1: pass our own entry point so the Tk guard re-execs the recorder,
+    # not run.py's GUI (which would open a window and produce no demo frames).
+    ensure_supported_tk(relaunch_argv=[_sys.executable, __file__, *_sys.argv[1:]])
     display = HeadlessVirtualDisplay(output_dir="docs/demo")
     display.run_automated_demo_tour()
 

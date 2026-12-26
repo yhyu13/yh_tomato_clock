@@ -1,6 +1,6 @@
 from enum import Enum
 from dataclasses import dataclass
-from typing import Optional
+from typing import Dict, Optional, Tuple
 from .board_engine import BoardEngine, HorizonLevel, ItemStatus
 
 class BriefingType(str, Enum):
@@ -10,6 +10,16 @@ class BriefingType(str, Enum):
     EVENING = "EVENING"           # 晚报 (18:30 收官盘点)
     MORNING_HABIT = "MORNING_HABIT" # 晨间习惯 · 人体操作手册
     SLEEP_SOOTHE = "SLEEP_SOOTHE"   # 夜间哄睡 · 减压助眠
+
+# Single source of truth for the auto-scheduled briefings (seed spec / B3).
+# Keys are (hour, minute) in local wall-clock time; values are the briefing
+# type to generate at that slot. The scheduler imports this mapping instead
+# of duplicating the 11:30 / 14:00 / 18:30 times.
+SCHEDULED_BRIEFINGS: Dict[Tuple[int, int], BriefingType] = {
+    (11, 30): BriefingType.MORNING,   # 上午报
+    (14, 0): BriefingType.NOON,       # 中午报
+    (18, 30): BriefingType.EVENING,   # 晚报
+}
 
 @dataclass
 class BriefingContent:

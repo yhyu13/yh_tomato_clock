@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Speckit Workbench · S5</title>
+<style>
+  :root{
+    --bg:#0B0F19;
+    --card:#111827;
+    --card-2:#0F1626;
+    --card-3:#0C1320;
+    --border:#1F2A44;
+    --border-soft:#18233A;
+    --text:#E6EDF7;
+    --muted:#93A2BC;
+    --dim:#64748B;
+    --cyan:#22D3EE;
+    --cyan-dim:rgba(34,211,238,.13);
+    --amber:#F5B041;
+    --amber-dim:rgba(245,176,65,.13);
+    --green:#34D399;
+    --green-dim:rgba(52,211,153,.13);
+    --red:#F87171;
+    --grey:#5B6B86;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans",sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 12% -10%,rgba(34,211,238,.07),transparent 60%),
+      radial-gradient(1000px 500px at 95% 0%,rgba(245,176,65,.06),transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+    background-size:44px 44px;
+    mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent 85%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:30px 22px 60px}
+
+  /* ---------- Header ---------- */
+  header.hero{
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:26px 28px;
+    background:linear-gradient(135deg,rgba(34,211,238,.08),rgba(17,24,39,.9) 40%,rgba(245,176,65,.05));
+    box-shadow:0 0 0 1px rgba(34,211,238,.06),0 18px 50px rgba(0,0,0,.45);
+    display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center;
+  }
+  .hero h1{margin:0;font-size:clamp(20px,3.1vw,30px);letter-spacing:.2px;font-weight:700;line-height:1.25}
+  .hero .sub{margin:8px 0 0;color:var(--muted);font-size:14px}
+  .hero .meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--border);background:var(--card-2);color:var(--muted);
+    white-space:nowrap;
+  }
+  .chip b{color:var(--text);font-weight:600}
+  .chip.cyan{color:var(--cyan);border-color:rgba(34,211,238,.35);background:var(--cyan-dim)}
+  .chip.amber{color:var(--amber);border-color:rgba(245,176,65,.35);background:var(--amber-dim)}
+  .chip.green{color:var(--green);border-color:rgba(52,211,153,.35);background:var(--green-dim)}
+  .chip.grey{color:var(--muted)}
+
+  .meter{
+    min-width:250px;
+    border:1px solid var(--border);border-radius:14px;
+    background:rgba(8,13,22,.7);padding:16px 18px;
+  }
+  .meter .top{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+  .meter .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .meter .num{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--cyan);text-shadow:0 0 18px rgba(34,211,238,.45)}
+  .meter .num small{font-size:14px;color:var(--dim);font-weight:500}
+  .track{height:10px;border-radius:999px;background:#1B2740;overflow:hidden;margin-top:10px;border:1px solid #223054}
+  .fill{height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#22D3EE,#34D399);
+    box-shadow:0 0 16px rgba(34,211,238,.5);
+    transition:width 1s cubic-bezier(.2,.8,.2,1);}
+  .meter .note{margin-top:9px;font-size:11.5px;color:var(--dim)}
+  .meter .note b{color:var(--amber)}
+
+  /* ---------- Sections ---------- */
+  section{margin-top:30px}
+  .sec-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+  .sec-head .idx{font-family:var(--mono);font-size:12px;color:var(--cyan);border:1px solid rgba(34,211,238,.3);
+    background:var(--cyan-dim);border-radius:8px;padding:3px 8px}
+  .sec-head h2{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+  .sec-head .hint{margin-left:auto;color:var(--dim);font-size:12px}
+
+  .card{
+    background:linear-gradient(180deg,var(--card),var(--card-2));
+    border:1px solid var(--border);border-radius:var(--r);
+    padding:20px 22px;
+    box-shadow:0 10px 30px rgba(0,0,0,.28);
+  }
+
+  /* Problem cards */
+  .defects{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:14px}
+  .defect{border-top:3px solid var(--red);position:relative}
+  .defect .row1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .defect .id{font-family:var(--mono);font-weight:700;color:var(--text);font-size:15px}
+  .badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.05em}
+  .badge.p0{color:#FFD9D9;background:rgba(248,113,113,.18);border:1px solid rgba(248,113,113,.45)}
+  .badge.p1{color:#FFE7BF;background:var(--amber-dim);border:1px solid rgba(245,176,65,.45)}
+  .defect h3{margin:12px 0 8px;font-size:13.5px;font-weight:600;color:#F4C7C7;line-height:1.45}
+  .defect p.ev{margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+  .defect p.ev code{font-family:var(--mono);font-size:11px;color:var(--cyan);background:rgba(34,211,238,.08);padding:1px 5px;border-radius:4px}
+
+  /* Pipeline */
+  .pipeline{display:flex;align-items:stretch;gap:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}
+  .stage{
+    flex:1 0 116px;min-width:116px;text-align:center;position:relative;
+    border:1px solid var(--border);border-radius:10px;background:var(--card-3);
+    padding:14px 8px 12px;
+  }
+  .stage .s-idx{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.1em}
+  .stage .s-name{font-family:var(--mono);font-weight:700;font-size:13px;margin-top:4px;letter-spacing:.04em}
+  .stage .s-tag{font-size:10px;margin-top:7px;display:inline-block;padding:2px 7px;border-radius:999px;
+    border:1px solid var(--border);color:var(--dim)}
+  .stage.done{border-color:rgba(52,211,153,.35)}
+  .stage.done .s-name{color:var(--green)}
+  .stage.done .s-tag{color:var(--green);border-color:rgba(52,211,153,.35);background:var(--green-dim)}
+  .stage.current{
+    border-color:rgba(34,211,238,.6);
+    background:linear-gradient(180deg,rgba(34,211,238,.12),var(--card-3));
+    box-shadow:0 0 22px rgba(34,211,238,.18),inset 0 0 0 1px rgba(34,211,238,.12);
+  }
+  .stage.current .s-name{color:var(--cyan);text-shadow:0 0 12px rgba(34,211,238,.5)}
+  .stage.current .s-tag{color:var(--cyan);border-color:rgba(34,211,238,.4);background:var(--cyan-dim)}
+  .stage.current.review{border-color:rgba(245,176,65,.55);box-shadow:0 0 22px rgba(245,176,65,.14)}
+  .stage.current.review .s-name{color:var(--amber);text-shadow:0 0 12px rgba(245,176,65,.4)}
+  .stage.current.review .s-tag{color:var(--amber);border-color:rgba(245,176,65,.4);background:var(--amber-dim)}
+  .arrow{flex:0 0 26px;align-self:center;text-align:center;color:var(--dim);font-family:var(--mono);font-size:16px}
+
+  /* Tables */
+  .table-scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:900px;font-size:12.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-soft);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+    background:rgba(34,211,238,.04);white-space:nowrap}
+  tbody tr:hover{background:rgba(34,211,238,.045)}
+  td.mono,th.mono{font-family:var(--mono)}
+  .tid{font-family:var(--mono);font-weight:700;color:var(--cyan);white-space:nowrap}
+  .ac{color:var(--muted);line-height:1.45}
+  .st{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;white-space:nowrap;
+    padding:3px 9px;border-radius:999px;border:1px solid}
+  .st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
+  .st.done{color:var(--green);border-color:rgba(52,211,153,.35);background:var(--green-dim)}
+  .st.prog{color:var(--amber);border-color:rgba(245,176,65,.35);background:var(--amber-dim)}
+  .st.pend{color:var(--muted);border-color:var(--border);background:rgba(100,116,139,.1)}
+  .legend{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11.5px;color:var(--dim)}
+  .legend .st{transform:scale(.92);transform-origin:left center}
+  .cap{margin:12px 2px 0;color:var(--dim);font-size:11.5px}
+
+  /* SVG figures */
+  figure{margin:0}
+  .svgbox{width:100%;overflow-x:auto;background:
+      radial-gradient(700px 300px at 50% 0%,rgba(34,211,238,.04),transparent 70%),
+      var(--card-3);
+    border:1px solid var(--border-soft);border-radius:12px;padding:8px}
+  .svgbox svg{display:block;width:100%;height:auto;min-width:640px}
+  figcaption{margin-top:10px;color:var(--dim);font-size:11.5px;font-family:var(--mono)}
+
+  /* Charts row */
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .chartcard{text-align:center}
+  .chartcard h4{margin:0 0 4px;font-size:14px;font-weight:650}
+  .chartcard .k{margin:0 0 14px;color:var(--dim);font-size:11.5px}
+  .donut{
+    width:128px;height:128px;border-radius:50%;margin:0 auto;position:relative;
+    display:grid;place-items:center;
+    box-shadow:0 0 24px rgba(0,0,0,.35);
+  }
+  .donut::before{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--card);
+    border:1px solid var(--border-soft)}
+  .donut .val{position:relative;z-index:1;font-family:var(--mono);font-weight:700;font-size:23px}
+  .donut .val small{display:block;font-family:var(--sans);font-size:10.5px;font-weight:500;color:var(--dim);letter-spacing:.1em;margin-top:2px}
+  .d-done{background:conic-gradient(var(--green) 0 100%,#1B2740 100% 100%)}
+  .d-todo{background:conic-gradient(var(--cyan) 0 0%,#1B2740 0% 100%)}
+  .d-block{background:conic-gradient(var(--amber) 0 0%,#1B2740 0% 100%)}
+  .v-done{color:var(--green)}.v-todo{color:var(--cyan)}.v-block{color:var(--amber)}
+  .chartcard ul{list-style:none;padding:0;margin:14px 0 0;text-align:left;font-size:11.5px;color:var(--muted)}
+  .chartcard li{padding:3px 0 3px 14px;position:relative;font-family:var(--mono)}
+  .chartcard li::before{content:"›";position:absolute;left:0;color:var(--cyan)}
+
+  /* Questions */
+  .questions{margin-top:16px;border-top:1px solid var(--border-soft);padding-top:16px}
+  .questions h4{margin:0 0 10px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+  .qlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:9px}
+  .q{display:flex;align-items:center;gap:10px;background:var(--card-3);border:1px solid var(--border-soft);
+    border-radius:9px;padding:9px 11px;font-size:12px}
+  .q .qm{flex:1}
+  .q .qchip{font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap;
+    border:1px solid var(--border);color:var(--muted);background:rgba(100,116,139,.1)}
+  .q .qchip.open{color:var(--amber);border-color:rgba(245,176,65,.4);background:var(--amber-dim)}
+  .q .qchip.review{color:var(--cyan);border-color:rgba(34,211,238,.4);background:var(--cyan-dim)}
+  .q .qchip.done{color:var(--green);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.12)}
+
+  /* Ledger callout */
+  .callout{
+    margin-top:16px;border:1px solid rgba(245,176,65,.35);background:var(--amber-dim);
+    border-radius:10px;padding:12px 16px;font-size:12.5px;color:#F4D9A8;
+  }
+  .callout b{color:var(--amber)}
+  .callout code{font-family:var(--mono);font-size:11.5px}
+
+  /* Footer */
+  footer{margin-top:36px;border-top:1px solid var(--border);padding-top:20px}
+  footer h2{font-size:14px;color:var(--muted);margin:0 0 12px;letter-spacing:.06em}
+  .links{display:flex;flex-wrap:wrap;gap:9px}
+  a.link{
+    display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+    font-size:12px;font-family:var(--mono);color:var(--cyan);
+    border:1px solid var(--border);border-radius:8px;padding:7px 11px;background:var(--card-2);
+    transition:border-color .15s,box-shadow .15s,transform .15s;
+  }
+  a.link:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.2);transform:translateY(-1px)}
+  a.link::before{content:"↗";color:var(--dim)}
+  .foot-note{margin-top:14px;font-size:11px;color:var(--dim)}
+
+  @media (max-width:760px){
+    header.hero{grid-template-columns:1fr}
+    .meter{min-width:0}
+    .arrow{flex-basis:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 1. HEADER ============ -->
+  <header class="hero">
+    <div>
+      <h1>🍅 Agent Tomato Clock <span style="color:var(--dim);font-weight:400">·</span> Speckit Workbench</h1>
+      <p class="sub">Session <b style="color:var(--cyan)">S5</b> — speckit swarm hardening &amp; delivery · parallel agents, strict file ownership</p>
+      <div class="meta">
+        <span class="chip cyan">SPEC DATE <b>2026-12-18</b></span>
+        <span class="chip">MODE <b>speckit swarm</b></span>
+        <span class="chip green">PHASE <b>ACCEPTED · 3/3 APPROVED</b></span>
+        <span class="chip green">SOURCE <b>docs/spec.md</b></span>
+      </div>
+    </div>
+    <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8" aria-label="Task completion">
+      <div class="top">
+        <span class="label">Live completion</span>
+        <span class="num" id="meter-num">8<small> / 8</small></span>
+      </div>
+      <div class="track"><div class="fill" id="meter-fill" style="width:100%"></div></div>
+      <div class="note">tracked tasks complete · <b>all S0–S6 done · council 3/3 APPROVED</b></div>
+    </div>
+  </header>
+
+  <div class="callout" style="margin-top:16px">
+    <b>Phase 2 (2026-12-20):</b> All five known bugs fixed (B1 voice handles, B2 <code>stop_playback()</code>, B3 scheduled briefings, B4 <code>-m</code> guard, B5 recorder <code>update()</code>) plus the functional liquid-glass web app <code>demo/tomato_clock_app.html</code>. Spec: <code>docs/SPEC_PHASE2.md</code>. Council: <code>docs/COUNCIL_REVIEW_PHASE2.md</code>. 79/79 tests green.
+  </div>
+  <div class="callout" style="margin-top:10px">
+    <b>Honest accounting (phase 1):</b> Previous session claimed 4/10 but effective 1/10 after adversarial verification; phase 1 ended <b>8/8</b> with 3-council <b>3/3 APPROVED</b>. Phase-1 residuals listed in <code>docs/ACCEPTANCE_REPORT.md</code> are now closed by phase 2 — see <code>docs/SPEC_PHASE2.md</code> §1.
+  </div>
+
+  <!-- ============ 2. PROBLEM ============ -->
+  <section aria-labelledby="h-prob">
+    <div class="sec-head">
+      <span class="idx">01</span>
+      <h2 id="h-prob">Confirmed defects</h2>
+      <span class="hint">spec §1 · 5 defects · independent verification disproved "43/43 green"</span>
+    </div>
+    <div class="defects">
+      <article class="card defect">
+        <div class="row1"><span class="id">D-01</span><span class="badge p0">P0</span></div>
+        <h3><code>--theme</code> is a no-op at startup</h3>
+        <p class="ev"><code>apply_theme()</code> only reachable from <code>_cycle_theme()</code>. For <code>cyberpunk_neon / pro_studio / liquid_glass</code> the actual <code>time_display.bg</code> was <code>#242933</code> in all three. <code>grep</code> shows 2 call sites only.</p>
+      </article>
+      <article class="card defect">
+        <div class="row1"><span class="id">D-02</span><span class="badge p0">P0</span></div>
+        <h3>Tk 8.5.9 renders native buttons only</h3>
+        <p class="ev">macOS Xcode Tk 8.5.9 → Frames/Labels/Notebook blank, <code>root.update()</code> never returns. Screenshot <code>tk85_window.png</code> vs full dashboard <code>tk9_window.png</code>. Watchdog: <code>{"HUNG_AT":"update"}</code>.</p>
+      </article>
+      <article class="card defect">
+        <div class="row1"><span class="id">D-03</span><span class="badge p0">P0</span></div>
+        <h3>Launcher forwards ambient <code>python3</code></h3>
+        <p class="ev"><code>start.sh</code> used shell-resolved <code>python3</code> → <code>/Applications/Xcode.app/.../python3</code> → guaranteed D-02. User log shows the deprecation warning and blank GUI.</p>
+      </article>
+      <article class="card defect">
+        <div class="row1"><span class="id">D-04</span><span class="badge p1">P1</span></div>
+        <h3><code>root.after()</code> from worker thread</h3>
+        <p class="ev">Ticker daemon thread in <code>gui_app.py:43</code>; <code>_on_timer_event</code> (line 413) calls <code>self.root.after(0, ...)</code> from that worker (lines 418–432) — undefined behaviour, event-queue corruption risk.</p>
+      </article>
+      <article class="card defect">
+        <div class="row1"><span class="id">D-05</span><span class="badge p1">P1</span></div>
+        <h3><code>BoardEngine(":memory:")</code> writes a literal file</h3>
+        <p class="ev">Wrote a real <code>11,479-byte</code> file named <code>:memory:</code>; <code>board_data.json</code> accumulated <code>66</code> duplicates. Fixed with true in-memory mode + dedup + <code>3</code> regression tests.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 3. PIPELINE ============ -->
+  <section aria-labelledby="h-pipe">
+    <div class="sec-head">
+      <span class="idx">02</span>
+      <h2 id="h-pipe">Spec lifecycle pipeline</h2>
+      <span class="hint">all stages DONE · accepted 3/3 APPROVED</span>
+    </div>
+    <div class="card">
+      <div class="pipeline" role="list">
+        <div class="stage done" role="listitem"><div class="s-idx">01</div><div class="s-name">SPECIFY</div><span class="s-tag">DONE · S0</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage done" role="listitem"><div class="s-idx">02</div><div class="s-name">PLAN</div><span class="s-tag">DONE</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage done" role="listitem"><div class="s-idx">03</div><div class="s-name">TASKS</div><span class="s-tag">DONE</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage done" role="listitem"><div class="s-idx">04</div><div class="s-name">IMPLEMENT</div><span class="s-tag">DONE · S1/S2/S3/S6</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage done review" role="listitem"><div class="s-idx">05</div><div class="s-name">REVIEW</div><span class="s-tag">DONE · 3/3 APPROVED</span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage done" role="listitem"><div class="s-idx">06</div><div class="s-name">ACCEPT</div><span class="s-tag">DONE · S5</span></div>
+      </div>
+      <p class="cap">Contract-first flow: no agent wrote code before <code>docs/spec.md</code> landed. Implementation (wave 1), adversarial review (waves 2–3) and acceptance (wave 4) are all complete; 3-council round 2 reached unanimous APPROVED.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4. TASK TABLE ============ -->
+  <section aria-labelledby="h-tasks">
+    <div class="sec-head">
+      <span class="idx">03</span>
+      <h2 id="h-tasks">Task registry</h2>
+      <span class="hint">spec §3 · 8 task rows · status at current audit</span>
+    </div>
+    <div class="card">
+      <div class="table-scroll">
+        <table id="task-table">
+          <thead>
+            <tr>
+              <th class="mono">ID</th><th>Title</th><th>Owner</th><th>Wave</th>
+              <th class="mono">Depends on</th><th>Status</th><th>AC summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tid">S0</td><td>Canonical spec + swarm registry</td><td>manager</td><td>1</td>
+              <td class="mono">—</td><td><span class="st done">DONE</span></td>
+              <td class="ac"><code>docs/spec.md</code> exists; IDs/owner/AC present; mermaid graph included.</td>
+            </tr>
+            <tr>
+              <td class="tid">S1</td><td>Fix D-01 / D-02 / D-03 / D-04</td><td class="mono">agent-s1</td><td>1</td>
+              <td class="mono">S0</td><td><span class="st done">DONE</span></td>
+              <td class="ac">Theme flag changes real colors; abort on Tk&lt;8.6; launcher picks Tk≥8.6; no worker-thread <code>after()</code>; ≥3 regression tests; suite green.</td>
+            </tr>
+            <tr>
+              <td class="tid">S2</td><td>Single-file Speckit workbench</td><td class="mono">agent-s2</td><td>1</td>
+              <td class="mono">S0</td><td><span class="st done">DONE</span></td>
+              <td class="ac">Offline <code>docs/speckit_workbench.html</code> with problem/plan/table/completion %, graph, Gantt, done/todo/blocking charts; no CDN JS.</td>
+            </tr>
+            <tr>
+              <td class="tid">S3</td><td>Product manual + liaison folder</td><td class="mono">agent-s3</td><td>1</td>
+              <td class="mono">S0</td><td><span class="st done">DONE</span></td>
+              <td class="ac"><code>PRODUCT_MANUAL.md</code> maps requirements → solutions; <code>liaison/</code> role README + checklist; handoff dumped locally.</td>
+            </tr>
+            <tr>
+              <td class="tid">S4-R1</td><td>Council review round 1</td><td class="mono">agent-c1/c2/c3</td><td>2</td>
+              <td class="mono">S1, S2, S3</td><td><span class="st done">DONE</span></td>
+              <td class="ac">3 independent <code>GRADE=BLOCKED</code> reports, 15 real findings; verbatim in <code>REVIEW_COUNCIL_1/2/3.md</code>.</td>
+            </tr>
+            <tr>
+              <td class="tid">S4-R2</td><td>Council review round 2</td><td class="mono">agent-c1/c2/c3</td><td>3</td>
+              <td class="mono">S4-R1</td><td><span class="st done">DONE</span></td>
+              <td class="ac">Each reviewer re-checked own blockers; <b>3/3 unanimous <code>APPROVED</code></b> across reasoning/default/lite models.</td>
+            </tr>
+            <tr>
+              <td class="tid">S5</td><td>Final acceptance</td><td>manager</td><td>4</td>
+              <td class="mono">S4-R2</td><td><span class="st done">DONE</span></td>
+              <td class="ac">62/62 tests OK; check-refs 0 unreachable; <code>--doctor</code> Tk 9.0 PASS; <code>caf_pro_studio.png</code> + <code>workbench_fixed.png</code> verified.</td>
+            </tr>
+            <tr>
+              <td class="tid">S6</td><td>Fix D-05 board pollution</td><td>manager</td><td>4</td>
+              <td class="mono">S5</td><td><span class="st done">DONE</span></td>
+              <td class="ac"><code>":memory:"</code> truly in-memory; default storage no longer accumulates cross-run duplicates; regression test added.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="legend">
+        <span style="color:var(--dim)">Legend:</span>
+        <span class="st done">DONE</span>
+        <span class="st prog">IN PROGRESS</span>
+        <span class="st pend">PENDING / BLOCKED</span>
+        <span style="margin-left:auto">Note: spec §3 enumerates 8 tracked task IDs (S0–S6); 5 DONE, 3 pending council/acceptance. The unaudited "10 work items" denominator is retired.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. DEPENDENCY GRAPH ============ -->
+  <section aria-labelledby="h-graph">
+    <div class="sec-head">
+      <span class="idx">04</span>
+      <h2 id="h-graph">Dependency graph</h2>
+      <span class="hint">S0 fans out → join at S4-R1 → S4-R2 → S5 → S6 branch → DONE</span>
+    </div>
+    <div class="card">
+      <figure>
+        <div class="svgbox">
+          <svg viewBox="0 0 900 730" role="img" aria-labelledby="g-title g-desc">
+            <title id="g-title">Task dependency graph</title>
+            <desc id="g-desc">S0 branches to S1, S2 and S3 in parallel; all three join at S4-R1, then S4-R2, then S5. S5 branches to S6 (fix D-05) and to the final documentation dump.</desc>
+            <defs>
+              <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#3B5378"/>
+              </marker>
+              <marker id="arw-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#22D3EE"/>
+              </marker>
+              <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <!-- connectors: fan-out bus -->
+            <g fill="none" stroke="#2C3E5C" stroke-width="2">
+              <path d="M450 92 V120"/>
+              <path d="M165 120 H735"/>
+            </g>
+            <g fill="none" stroke="#3B5378" stroke-width="2" marker-end="url(#arw)">
+              <path d="M165 120 V154"/>
+              <path d="M450 120 V154"/>
+              <path d="M735 120 V154"/>
+            </g>
+
+            <!-- connectors: join bus into R1 -->
+            <g fill="none" stroke="#2C3E5C" stroke-width="2">
+              <path d="M165 222 V266"/>
+              <path d="M450 222 V266"/>
+              <path d="M735 222 V266"/>
+              <path d="M165 266 H735"/>
+            </g>
+            <path d="M450 266 V296" fill="none" stroke="#F5B041" stroke-width="2.4" marker-end="url(#arw)"/>
+
+            <!-- connectors: critical path -->
+            <g fill="none" stroke="#F5B041" stroke-width="2.4" marker-end="url(#arw)">
+              <path d="M450 366 V406"/>
+            </g>
+            <g fill="none" stroke="#3B5378" stroke-width="2.2" marker-end="url(#arw)">
+              <path d="M450 476 V516"/>
+            </g>
+
+            <!-- connectors: S5 branches to DONE and S6 (wave 4) -->
+            <g fill="none" stroke="#3B5378" stroke-width="2">
+              <path d="M450 586 V610"/>
+              <path d="M305 610 H695"/>
+            </g>
+            <g fill="none" stroke="#3B5378" stroke-width="2.2" marker-end="url(#arw)">
+              <path d="M305 610 V626"/>
+              <path d="M695 610 V626"/>
+            </g>
+
+            <!-- edge labels -->
+            <g font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#5B6B86">
+              <text x="462" y="112">fan-out · wave 1 parallel</text>
+              <text x="462" y="260">join at council</text>
+              <text x="462" y="392" fill="#F5B041">round 2 · ≥2/3 consensus</text>
+              <text x="462" y="502">accept</text>
+              <text x="450" y="603" text-anchor="middle" fill="#34D399">S5 finding → S6 · dump docs</text>
+            </g>
+
+            <!-- NODE S0 (done) -->
+            <g>
+              <rect x="345" y="30" width="210" height="62" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="450" y="55" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">S0 · Canonical spec</text>
+              <text x="450" y="76" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10.5">manager · DONE</text>
+            </g>
+            <!-- NODE S1 -->
+            <g>
+              <rect x="60" y="160" width="210" height="62" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="165" y="185" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">S1 · P0 bugfixes</text>
+              <text x="165" y="206" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10.5">agent-s1 · DONE</text>
+            </g>
+            <!-- NODE S2 -->
+            <g>
+              <rect x="345" y="160" width="210" height="62" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="450" y="185" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">S2 · Workbench HTML</text>
+              <text x="450" y="206" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10.5">agent-s2 · DONE</text>
+            </g>
+            <!-- NODE S3 -->
+            <g>
+              <rect x="630" y="160" width="210" height="62" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="735" y="185" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">S3 · Product manual</text>
+              <text x="735" y="206" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10.5">agent-s3 · DONE</text>
+            </g>
+            <!-- NODE R1 -->
+            <g>
+              <rect x="345" y="300" width="210" height="66" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="450" y="326" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700">S4-R1 · Council ×3</text>
+              <text x="450" y="348" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10">DONE · BLOCKED findings ×15</text>
+            </g>
+            <!-- NODE R2 -->
+            <g>
+              <rect x="345" y="410" width="210" height="66" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="450" y="436" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700">S4-R2 · Council ×3</text>
+              <text x="450" y="458" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10">DONE · 3/3 APPROVED</text>
+            </g>
+            <!-- NODE S5 -->
+            <g>
+              <rect x="345" y="520" width="210" height="66" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="450" y="546" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700">S5 · Final acceptance</text>
+              <text x="450" y="568" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10">DONE · 62/62 tests + screenshots</text>
+            </g>
+            <!-- NODE DONE -->
+            <g>
+              <rect x="200" y="630" width="210" height="62" rx="11" fill="#0F1B24" stroke="#3B5378" stroke-width="1.4"/>
+              <text x="305" y="655" text-anchor="middle" fill="#8FA6C4" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700">Dump docs + report</text>
+              <text x="305" y="676" text-anchor="middle" fill="#5B6B86" font-family="ui-monospace,Menlo,monospace" font-size="10">tables · graph · charts</text>
+            </g>
+            <!-- NODE S6 (wave 4 branch from S5, done) -->
+            <g>
+              <rect x="590" y="630" width="210" height="62" rx="11" fill="#10251F" stroke="#34D399" stroke-width="1.6"/>
+              <text x="695" y="655" text-anchor="middle" fill="#34D399" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700">S6 · Fix D-05</text>
+              <text x="695" y="676" text-anchor="middle" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="10.5">manager · DONE · wave 4</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>Dependency graph (offline SVG rendering of spec §4)</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ 6. GANTT / WAVE PLAN ============ -->
+  <section aria-labelledby="h-gantt">
+    <div class="sec-head">
+      <span class="idx">05</span>
+      <h2 id="h-gantt">Wave plan · Gantt</h2>
+      <span class="hint">chart展示推进计划 · time units t0 → t6 · wave 4 includes S6</span>
+    </div>
+    <div class="card">
+      <figure>
+        <div class="svgbox">
+          <svg viewBox="0 0 900 420" role="img" aria-labelledby="gn gd">
+            <title id="gn">Speckit swarm wave plan Gantt chart</title>
+            <desc id="gd">Wave 1: S0 completed at t0 to t1, then S1, S2 and S3 run in parallel from t1 to t3. Wave 2 council round 1 from t3 to t4. Wave 3 council round 2 from t4 to t5. Wave 4 final acceptance S5 from t5 to t6, plus S6 fix D-05 completed in wave 4.</desc>
+            <defs>
+              <linearGradient id="b-done" x1="0" x2="1"><stop offset="0" stop-color="#1E8F6B"/><stop offset="1" stop-color="#34D399"/></linearGradient>
+              <linearGradient id="b-act" x1="0" x2="1"><stop offset="0" stop-color="#0E7490"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+              <linearGradient id="b-rev" x1="0" x2="1"><stop offset="0" stop-color="#B4741A"/><stop offset="1" stop-color="#F5B041"/></linearGradient>
+              <linearGradient id="b-pend" x1="0" x2="1"><stop offset="0" stop-color="#3B4A63"/><stop offset="1" stop-color="#64748B"/></linearGradient>
+            </defs>
+
+            <!-- vertical grid + ticks -->
+            <g stroke="#1F2A44" stroke-width="1">
+              <line x1="200" y1="40" x2="200" y2="360"/>
+              <line x1="310" y1="40" x2="310" y2="360"/>
+              <line x1="420" y1="40" x2="420" y2="360"/>
+              <line x1="530" y1="40" x2="530" y2="360"/>
+              <line x1="640" y1="40" x2="640" y2="360"/>
+              <line x1="750" y1="40" x2="750" y2="360"/>
+              <line x1="860" y1="40" x2="860" y2="360"/>
+            </g>
+            <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#5B6B86" text-anchor="middle">
+              <text x="200" y="382">t0</text><text x="310" y="382">t1</text><text x="420" y="382">t2</text>
+              <text x="530" y="382">t3</text><text x="640" y="382">t4</text><text x="750" y="382">t5</text><text x="860" y="382">t6</text>
+            </g>
+
+            <!-- wave section bands -->
+            <g font-family="ui-monospace,Menlo,monospace" font-size="10.5">
+              <text x="16" y="62" fill="#34D399" font-weight="700">WAVE 1 · PARALLEL</text>
+              <text x="16" y="218" fill="#F5B041" font-weight="700">WAVE 2</text>
+              <text x="16" y="262" fill="#F5B041" font-weight="700">WAVE 3</text>
+              <text x="16" y="320" fill="#93A2BC" font-weight="700">WAVE 4</text>
+            </g>
+            <g stroke="#18233A" stroke-width="1" stroke-dasharray="3 4">
+              <line x1="12" y1="205" x2="884" y2="205"/>
+              <line x1="12" y1="250" x2="884" y2="250"/>
+              <line x1="12" y1="300" x2="884" y2="300"/>
+            </g>
+
+            <!-- Wave 1 bars -->
+            <g>
+              <text x="188" y="84" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">S0 spec</text>
+              <rect x="200" y="72" width="110" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="255" y="87" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S0 · done</text>
+
+              <text x="188" y="122" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">S1 bugfix</text>
+              <rect x="310" y="110" width="220" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="420" y="125" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S1 (agent-s1) · done</text>
+
+              <text x="188" y="158" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">S2 workbench</text>
+              <rect x="310" y="146" width="220" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="420" y="161" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S2 (agent-s2) · done</text>
+
+              <text x="188" y="194" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">S3 manual</text>
+              <rect x="310" y="182" width="220" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="420" y="197" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S3 (agent-s3) · done</text>
+            </g>
+
+            <!-- Wave 2 -->
+            <g>
+              <text x="188" y="238" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">council R1 ×3</text>
+              <rect x="530" y="224" width="110" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="585" y="239" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S4-R1 · done</text>
+            </g>
+            <!-- Wave 3 -->
+            <g>
+              <text x="188" y="282" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">council R2 ×3</text>
+              <rect x="640" y="268" width="110" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="695" y="283" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S4-R2 · done</text>
+            </g>
+            <!-- Wave 4 -->
+            <g>
+              <text x="188" y="320" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">acceptance</text>
+              <rect x="750" y="306" width="110" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="805" y="321" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S5 · done</text>
+
+              <text x="188" y="348" text-anchor="end" fill="#93A2BC" font-family="ui-monospace,Menlo,monospace" font-size="11">fix D-05</text>
+              <rect x="750" y="334" width="110" height="22" rx="6" fill="url(#b-done)"/>
+              <text x="805" y="349" text-anchor="middle" fill="#052018" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">S6 · done</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>Gantt · wave plan (spec §5) + S6 (wave 4) — all bars now green/done: S0–S6 including council S4-R1/R2 and acceptance S5</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ 7. DONE / TODO / BLOCKING ============ -->
+  <section aria-labelledby="h-state">
+    <div class="sec-head">
+      <span class="idx">06</span>
+      <h2 id="h-state">Done / Todo / Blocking</h2>
+      <span class="hint">snapshot at spec authoring · 2026-12-18</span>
+    </div>
+    <div class="charts">
+      <article class="card chartcard">
+        <h4 class="v-done">Done</h4>
+        <p class="k">8 / 8 · all tracked tasks complete</p>
+        <div class="donut d-done" role="img" aria-label="Done 8 of 8, 100 percent">
+          <span class="val v-done">8/8<small>DONE</small></span>
+        </div>
+        <ul><li>S0 spec · S1 bugfixes · S2 workbench</li><li>S3 manual · S4-R1 council R1</li><li>S4-R2 council R2 · S5 acceptance · S6 D-05</li></ul>
+      </article>
+      <article class="card chartcard">
+        <h4 class="v-todo">Todo</h4>
+        <p class="k">0 / 8 · none in queue</p>
+        <div class="donut d-todo" role="img" aria-label="Todo 0 of 8, 0 percent">
+          <span class="val v-todo">0/8<small>TODO</small></span>
+        </div>
+        <ul><li>Only documented residuals for next session</li></ul>
+      </article>
+      <article class="card chartcard">
+        <h4 class="v-block">Blocking</h4>
+        <p class="k">0 / 8 · no blocking reviewer items</p>
+        <div class="donut d-block" role="img" aria-label="Blocking 0 of 8, 0 percent">
+          <span class="val v-block">0/8<small>BLOCKING</small></span>
+        </div>
+        <ul><li>3-council round 2: 3/3 APPROVED</li></ul>
+      </article>
+    </div>
+    <div class="card questions">
+      <h4>OPEN QUESTIONS · status chips</h4>
+      <div class="qlist">
+        <div class="q"><span class="qm">Will council reach ≥2/3 consensus in round 2?</span><span class="qchip done">RESOLVED · 3/3 APPROVED</span></div>
+        <div class="q"><span class="qm">Will the Tk guard abort cleanly on 8.5.9?</span><span class="qchip done">RESOLVED · --doctor PASS</span></div>
+        <div class="q"><span class="qm">Will <code>--theme</code> change real widget colors post-fix?</span><span class="qchip done">RESOLVED · 15/15 widgets</span></div>
+        <div class="q"><span class="qm">Will <code>check-refs.py</code> exit 0 for these workbench links?</span><span class="qchip done">RESOLVED · 0 unreachable</span></div>
+      </div>
+      <p class="cap">Denominator is the 8 tracked task IDs in spec §3 — all 8 DONE. The old "4/10" meter was disproved (effective 1/10); see honest accounting above and the ledger below. Residuals are tracked in <code>docs/ACCEPTANCE_REPORT.md</code>, not counted as tasks.</p>
+    </div>
+  </section>
+
+  <!-- ============ 8. COMPLETION LEDGER ============ -->
+  <section aria-labelledby="h-ledger">
+    <div class="sec-head">
+      <span class="idx">07</span>
+      <h2 id="h-ledger">Completion ledger</h2>
+      <span class="hint">spec §6 · previous (S4 end) vs current (S5)</span>
+    </div>
+    <div class="card">
+      <div class="table-scroll">
+        <table style="min-width:680px">
+          <thead><tr><th>Metric</th><th>Previous session (S4 end)</th><th>Current session (S5)</th></tr></thead>
+          <tbody>
+            <tr><td>Test pass</td><td class="mono">43/43 (disproved → effective 1/10)</td><td><span class="st done">62/62 OK ✅</span></td></tr>
+            <tr><td>Verified GUI render</td><td><span class="st pend">NOT VERIFIED</span></td><td><span class="st done">Tk 9.0 full ✅ · Tk 8.5 guarded ✅</span></td></tr>
+            <tr><td>Theme flag honoured</td><td><span class="st pend">❌ (claimed ✅)</span></td><td><span class="st done">15/15 widgets ✅</span></td></tr>
+            <tr><td>Spec canonical file</td><td><span class="st pend">MISSING</span></td><td><span class="st done">docs/spec.md ✅</span></td></tr>
+            <tr><td>Product manual</td><td><span class="st pend">MISSING</span></td><td><span class="st done">PRODUCT_MANUAL.md ✅</span></td></tr>
+            <tr><td>Liaison role folder</td><td><span class="st pend">MISSING</span></td><td><span class="st done">liaison/ (2 files) ✅</span></td></tr>
+            <tr><td>Single-file workbench</td><td><span class="st pend">MISSING</span></td><td><span class="st done">this file ✅</span></td></tr>
+            <tr><td>Independent review</td><td><span class="st pend">NONE</span></td><td><span class="st done">3 council × 2 rounds · 3/3 APPROVED ✅</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <b>Honest accounting:</b> Previous session claimed 4/10 but effective 1/10 after adversarial verification; current session <b>8/8 tracked tasks complete</b> (S0–S6 all done; council round 2 unanimous 3/3 APPROVED). The unaudited "10 work items" denominator was never enumerated and is retired in favour of the 8 task IDs in spec §3. Residuals are documented (not hidden) in <code>docs/ACCEPTANCE_REPORT.md</code> §7.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. LINKS FOOTER ============ -->
+  <footer>
+    <h2>PROJECT DOCUMENTS · relative links from docs/</h2>
+    <nav class="links" aria-label="Project documents">
+      <a class="link" href="spec.md">spec.md</a>
+      <a class="link" href="PROMPT_PRO.md">PROMPT_PRO.md</a>
+      <a class="link" href="USER_MANUAL.md">USER_MANUAL.md</a>
+      <a class="link" href="TECHNICAL_MANUAL.md">TECHNICAL_MANUAL.md</a>
+      <a class="link" href="HANDOFF.md">HANDOFF.md</a>
+      <a class="link" href="demo/mg_showcase_video.html">demo/mg_showcase_video.html</a>
+      <a class="link" href="demo/fancy_gui_studio.html">demo/fancy_gui_studio.html</a>
+      <a class="link" href="demo/tomato_clock_app.html">demo/tomato_clock_app.html (functional web app)</a>
+      <a class="link" href="SPEC_PHASE2.md">SPEC_PHASE2.md</a>
+      <a class="link" href="COUNCIL_REVIEW_PHASE2.md">COUNCIL_REVIEW_PHASE2.md</a>
+    </nav>
+    <p class="foot-note">Self-contained · no external CDN scripts or styles · renders fully offline via file:// · canonical source: <code>docs/spec.md</code> (2026-12-18).</p>
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    // Completion is derived from the task registry table — never hard-coded.
+    var rows  = document.querySelectorAll('#task-table tbody tr');
+    var done  = document.querySelectorAll('#task-table tbody tr .st.done').length;
+    var total = rows.length;
+    var fill  = document.getElementById('meter-fill');
+    var num   = document.getElementById('meter-num');
+    var meter = document.querySelector('.meter');
+    if (num)  num.innerHTML = done + '<small> / ' + total + '</small>';
+    if (meter) {
+      meter.setAttribute('aria-valuenow', String(done));
+      meter.setAttribute('aria-valuemax', String(total));
+    }
+    if (fill) fill.style.width = (total ? done / total * 100 : 0) + '%';
+  })();
+</script>
+</body>
+</html>

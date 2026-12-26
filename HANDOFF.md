@@ -10,7 +10,7 @@
    - `run.py`: 桌面端主入口，支持 `--theme` 参数指定四大主题启动。
    - `src/tomato_clock/gui_app.py`: Tkinter 高颜值主界面，支持液态玻璃、透光切换与灵动胶囊动态尺寸缩放。
    - `src/tomato_clock/fancy_themes/`: 模块化主题系统，内置 4 套主题与液态玻璃光学参数配置。
-   - `src/tomato_clock/game_ideas.py`: 独立游戏点子（Roguelike + 经营）轮转引擎。
+   - `src/tomato_clock/idea_rotator.py`: 独立游戏点子（Roguelike + 经营）轮转引擎。
    - `src/tomato_clock/voice_service.py`: Edge-TTS 高保真神经元普通话语音门面（macOS `say -v Tingting` 容灾兜底）。
    - `src/tomato_clock/timer_engine.py`: 10 分钟人机对齐节拍与番茄计时引擎。
    - `src/tomato_clock/board_engine.py`: 四级吞吐看板（今日/本周/本月/阻塞）。
@@ -29,14 +29,14 @@
    - `docs/demo/demo_player.html`: 交互式操作帧播放器。
    - `docs/demo/fancy_gui_studio.html`: 液态毛玻璃参数实时调试沙盒（支持 4px-50px 模糊与透光调节）。
 4. **自动化测试与门禁**:
-   - `tests/`: 7 个核心测试套件，共计 43 项测试，通过率 100%。
+   - `tests/`: 10 个核心测试套件，共计 62 项测试，通过率 100%（S5 实测 `Ran 62 tests ... OK`）。
 
 ---
 
 ## 二、运行环境与依赖说明
 
 - **Python 版本**: 3.10+ (已在 Python 3.13 完整验证)
-- **操作系统**: macOS 优先 (音效播放原生支持 `afplay`，支持窗口透明度与胶囊缩放)，兼容 Linux/Windows。
+- **操作系统**: **macOS 为唯一完整支持平台**（`afplay` 播放、`say -v Tingting` 兜底、Tk 窗口透明与胶囊缩放均为 macOS 验证）。Linux/Windows 可启动 Tk 界面，但语音播放与原生透明特效无对应实现，属于已知限制（council F3-3）。
 - **依赖库**:
   - `edge-tts`: 负责高质量云端神经元普通话语音合成。
   - `tkinter`: Python 标准图形库自带，无需额外依赖。

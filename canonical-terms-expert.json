@@ -1,0 +1,135 @@
+{
+  "version": 2,
+  "$comment": "番茄钟与效能软件专业知识术语的别名归一机读表。定义正本为 GLOSSARY.md §'番茄钟与效能软件专业知识术语'，分级证据见 docs/EXPERT_GLOSSARY.md，领域档案见 docs/POMODORO_PRODUCTIVITY_EXPERT_DOSSIER.md。Agent 抽取概念时须对照此表把别名折叠到唯一 canonical 标识，防止同义词分裂。沿用 YuHang-OpenLLMWiki/canonical-terms.json 的契约思路，但只收录本仓产品域术语，不复制其 9 个神经渲染词条。",
+  "canonical_source": "GLOSSARY.md",
+  "evidence_appendix": "docs/EXPERT_GLOSSARY.md",
+  "domain_dossier": "docs/POMODORO_PRODUCTIVITY_EXPERT_DOSSIER.md",
+  "terms": [
+    {
+      "canonical": "不可中断承诺",
+      "id": "uninterrupted-commitment",
+      "aliases": ["Uninterrupted Commitment", "番茄钟不可打断", "单任务承诺"],
+      "category": "focus-mechanics",
+      "source_levels": [1, 3]
+    },
+    {
+      "canonical": "强制休息门",
+      "id": "mandatory-break-gate",
+      "aliases": ["Mandatory Break Gate", "强制休息", "休息门"],
+      "category": "focus-mechanics",
+      "source_levels": [1, 3]
+    },
+    {
+      "canonical": "时间盒切分",
+      "id": "timebox-slicing",
+      "aliases": ["Timebox Slicing", "时间盒", "Timeboxing"],
+      "category": "focus-mechanics",
+      "source_levels": [1, 3]
+    },
+    {
+      "canonical": "实施意图触发器",
+      "id": "implementation-intention-trigger",
+      "aliases": ["Implementation-Intention Trigger", "实施意图", "if-then 计划"],
+      "category": "focus-mechanics",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "注意力残留缓冲",
+      "id": "attention-residue-buffer",
+      "aliases": ["Attention-Residue Buffer", "注意力残留", "切换成本缓冲"],
+      "category": "cognitive-load",
+      "source_levels": [2]
+    },
+    {
+      "canonical": "就绪恢复线索",
+      "id": "ready-to-resume-cue",
+      "aliases": ["Ready-to-Resume Cue", "恢复线索", "续接笔记"],
+      "category": "cognitive-load",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "一键胶囊降载",
+      "id": "capsule-load-shedding",
+      "aliases": ["Capsule Load-Shedding", "灵动微动胶囊", "极简悬浮窗切换"],
+      "category": "attention-protection",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "角色化主题映射",
+      "id": "role-based-theme-mapping",
+      "aliases": ["Role-Based Theme Mapping", "四套主题", "角色化配色"],
+      "category": "attention-protection",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "免手语音通道",
+      "id": "hands-free-voice-channel",
+      "aliases": ["Hands-Free Voice Channel", "免手播报", "语音简报"],
+      "category": "voice-interaction",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "主线程节拍守卫",
+      "id": "main-thread-tick-guard",
+      "aliases": ["Main-Thread Tick Guard", "主线程 ticker", "Tk 版本守卫"],
+      "category": "engineering-constraint",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "模糊摄入解析",
+      "id": "fuzzy-intake-parsing",
+      "aliases": ["Fuzzy Intake Parsing", "模糊分类", "正则关键词摄入解析"],
+      "category": "capture-and-clarify",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "沉默非批准闸门",
+      "id": "silence-is-not-approval-gate",
+      "aliases": ["Silence-Is-Not-Approval Gate", "沉默不等于批准", "人审二次确认"],
+      "category": "capture-and-clarify",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "死清单候选",
+      "id": "dead-list-candidate",
+      "aliases": ["Dead-List Candidate", "14 天未动", "死清单"],
+      "category": "dead-list-governance",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "死清单清除率",
+      "id": "dead-list-clearance-rate",
+      "aliases": ["Dead-List Clearance Rate", "清除率", "dead_list_stats"],
+      "category": "dead-list-governance",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "人审归档",
+      "id": "human-confirmed-archival",
+      "aliases": ["Human-Confirmed Archival", "人工确认归档", "ARCHIVED"],
+      "category": "dead-list-governance",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "阻塞点依赖语义",
+      "id": "blocker-dependency-semantics",
+      "aliases": ["Blocker Dependency Semantics", "阻塞树", "活跃阻塞"],
+      "category": "throughput-board",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "注入时钟节拍器",
+      "id": "clock-injectable-scheduler",
+      "aliases": ["Clock-Injectable Scheduler", "注入时钟调度", "简报节拍器"],
+      "category": "scheduling",
+      "source_levels": [1, 2]
+    },
+    {
+      "canonical": "语音可中断降级链",
+      "id": "interruptible-voice-fallback-chain",
+      "aliases": ["Interruptible Voice Fallback Chain", "TTS 降级链", "stop_playback"],
+      "category": "voice-interaction",
+      "source_levels": [1, 2]
+    }
+  ]
+}

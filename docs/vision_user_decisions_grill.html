@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<title>Vision &amp; User Decisions — Grill Station</title>
+<!--
+  Offline single-file grill station for yh_tomato_clock.
+  - Shows REAL examples of what has been built (live 4-theme countdown, capsule, 4-tier
+    board, voice/briefing schedule, verified delivery evidence).
+  - Asks Q01–Q16 mapped 1:1 to docs/VISION.md (V-01..V-08) and
+    docs/USER_DECISIONS.md (D-001..D-016).
+  - Pick an option, write a custom answer, or explicitly leave OPEN.
+  - Autosaves to localStorage; exports Markdown / JSON for the user to hand back.
+  - Zero external CDN / fonts / scripts. Safe under file://.
+-->
+<style>
+  :root {
+    --bg-root: #10121A; --bg-surface: #181B26; --bg-card: #202433; --bg-card-inner: #141722;
+    --fg-primary: #FFFFFF; --fg-secondary: #38BDF8; --fg-muted: #7E8B9B;
+    --accent-focus: #0284C7; --accent-break: #10B981; --accent-idle: #F59E0B;
+    --border-color: #38BDF8; --btn-primary-bg: #0284C7; --btn-primary-fg: #FFFFFF;
+    --btn-secondary-bg: #1E293B; --btn-secondary-fg: #F1F5F9;
+    --capsule-bg: #0D1117; --capsule-pill-bg: #161E2E; --capsule-accent: #38BDF8; --capsule-border: #0284C7;
+    --radius: 22px; --glow-rgb: 56, 189, 248; --glow-a: .28; --blur-px: 30px;
+    --specular: rgba(255,255,255,.18); --alpha: .92;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: var(--font-sans);
+    color: var(--fg-primary);
+    background: radial-gradient(circle at 16% 10%, #1e1b4b 0%, #0f172a 42%, #030712 100%);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  .orb { position: fixed; border-radius: 50%; filter: blur(62px); z-index: 0; pointer-events: none; opacity: .85; }
+  .orb--a { width: 460px; height: 460px; top: -130px; left: 4%; background: radial-gradient(circle, rgba(56,189,248,.36), transparent 72%); }
+  .orb--b { width: 500px; height: 500px; bottom: -160px; right: 6%; background: radial-gradient(circle, rgba(236,72,153,.28), transparent 74%); }
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 26px 22px 120px; }
+
+  /* glass surface */
+  .glass {
+    background: linear-gradient(145deg, rgba(var(--glow-rgb), .11), transparent 42%), var(--bg-surface);
+    opacity: var(--alpha);
+    border: 1px solid rgba(var(--glow-rgb), .38);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 36px rgba(var(--glow-rgb), var(--glow-a)), inset 0 1px 0 var(--specular);
+    backdrop-filter: blur(var(--blur-px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--blur-px)) saturate(150%);
+  }
+  .inner { background: var(--bg-card-inner); border: 1px solid rgba(var(--glow-rgb), .22); border-radius: calc(var(--radius) * .62); }
+  body[data-theme="cyberpunk_neon"] .glass,
+  body[data-theme="cyberpunk_neon"] .inner,
+  body[data-theme="cyberpunk_neon"] .pill { border-radius: 10px; }
+  body[data-theme="pro_studio"] .glass,
+  body[data-theme="pro_studio"] .inner,
+  body[data-theme="pro_studio"] .pill { border-radius: 8px; }
+
+  /* header */
+  .topbar { position: sticky; top: 0; z-index: 30; padding: 12px 0; background: rgba(3,7,18,.55); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(var(--glow-rgb), .22); }
+  .topbar-in { max-width: 1180px; margin: 0 auto; padding: 0 22px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: .02em; }
+  .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--fg-secondary); box-shadow: 0 0 14px var(--fg-secondary); }
+  .brand small { font-weight: 500; color: var(--fg-muted); font-size: 12px; }
+  .theme-switch { display: flex; gap: 6px; flex-wrap: wrap; }
+  .theme-btn, .chip, .btn, .opt, .mini-btn {
+    font: inherit; cursor: pointer; border: 1px solid rgba(var(--glow-rgb), .35);
+    background: var(--btn-secondary-bg); color: var(--btn-secondary-fg);
+    border-radius: 999px; padding: 6px 13px; font-size: 12.5px; transition: .18s ease;
+  }
+  .theme-btn:hover, .chip:hover, .btn:hover, .opt:hover, .mini-btn:hover { border-color: var(--fg-secondary); transform: translateY(-1px); }
+  .theme-btn.active { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border-color: var(--fg-secondary); font-weight: 650; }
+  .chip.active { background: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 650; }
+  .progress-line { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--fg-muted); }
+  .bar { width: 130px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0%; background: var(--fg-secondary); transition: width .3s ease; }
+
+  /* hero */
+  .hero { padding: 30px 32px; margin-bottom: 18px; }
+  .hero h1 { margin: 0 0 8px; font-size: clamp(23px, 3vw, 34px); letter-spacing: -.02em; }
+  .hero p { margin: 0; color: var(--fg-muted); max-width: 820px; }
+  .lock-banner { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--accent-idle); background: rgba(245,158,11,.10); border-radius: 0 10px 10px 0; font-size: 13px; }
+  .lock-banner strong { color: var(--accent-idle); }
+  .hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .hero-links a { color: var(--fg-secondary); text-decoration: none; font-size: 12.5px; border: 1px solid rgba(var(--glow-rgb),.3); padding: 5px 11px; border-radius: 99px; }
+  .hero-links a:hover { background: rgba(var(--glow-rgb),.12); }
+
+  /* section titles */
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 14px; flex-wrap: wrap; }
+  .sec-head h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  .sec-head span { color: var(--fg-muted); font-size: 13px; }
+
+  /* live preview */
+  .preview-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
+  @media (max-width: 880px) { .preview-grid { grid-template-columns: 1fr; } }
+  .panel { padding: 20px 22px; }
+  .panel-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .panel-title h3 { margin: 0; font-size: 15px; }
+  .tag { font-size: 11px; padding: 3px 9px; border-radius: 99px; border: 1px solid rgba(var(--glow-rgb),.35); color: var(--fg-secondary); font-family: var(--font-mono); }
+  .timer-body { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .ring-wrap { position: relative; width: 168px; height: 168px; flex: 0 0 auto; }
+  .ring-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring-bg { fill: none; stroke: rgba(255,255,255,.10); stroke-width: 9; }
+  .ring-fg { fill: none; stroke: var(--state-accent, var(--accent-focus)); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .35s linear, stroke .3s; filter: drop-shadow(0 0 7px var(--state-accent, var(--accent-focus))); }
+  .ring-time { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-mono); }
+  .ring-time strong { font-size: 33px; letter-spacing: .02em; }
+  .ring-time small { font-size: 11px; color: var(--fg-muted); }
+  .timer-ctl { flex: 1; min-width: 170px; }
+  .mode-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .mode-tabs button { font-size: 12px; padding: 5px 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn.primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 650; }
+  .hint { margin-top: 12px; font-size: 12px; color: var(--fg-muted); }
+  .capsule-demo { margin-top: 14px; }
+  .capsule-shell { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: var(--capsule-bg); border: 1px solid var(--capsule-border); border-radius: 999px; box-shadow: 0 6px 22px rgba(var(--glow-rgb), .22); }
+  .capsule-shell .cd { width: 10px; height: 10px; border-radius: 50%; background: var(--capsule-accent); box-shadow: 0 0 10px var(--capsule-accent); }
+  .capsule-shell .ct { font-family: var(--font-mono); font-size: 14px; color: var(--capsule-accent); }
+  .capsule-shell .cs { font-size: 11.5px; color: var(--fg-muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .capsule-shell.collapsed { max-width: 320px; }
+  .capsule-shell.collapsed .cs, .capsule-shell.collapsed .extra { display: none; }
+
+  /* board */
+  .board-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .board-list { display: flex; flex-direction: column; gap: 8px; min-height: 196px; }
+  .board-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid rgba(var(--glow-rgb),.18); font-size: 13px; cursor: pointer; }
+  .board-item:hover { border-color: var(--fg-secondary); }
+  .board-item.done { opacity: .5; text-decoration: line-through; }
+  .board-item .box { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--fg-secondary); flex: 0 0 auto; display: grid; place-items: center; font-size: 10px; }
+  .board-item.done .box { background: var(--accent-break); border-color: var(--accent-break); color: #06120c; }
+
+  /* evidence strip */
+  .evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+  .ev { padding: 14px 16px; }
+  .ev strong { display: block; font-family: var(--font-mono); font-size: 22px; color: var(--fg-secondary); }
+  .ev small { color: var(--fg-muted); font-size: 11.5px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 880px) { .two-col { grid-template-columns: 1fr; } }
+  .timeline { display: flex; flex-direction: column; gap: 9px; }
+  .tl-row { display: flex; gap: 12px; align-items: center; font-size: 12.5px; }
+  .tl-time { font-family: var(--font-mono); color: var(--fg-secondary); min-width: 66px; }
+  .fix-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
+  .fix-list li { display: flex; gap: 9px; }
+  .fix-list code { font-family: var(--font-mono); color: var(--fg-secondary); min-width: 46px; }
+
+  /* grill */
+  .filters { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  .group-title { margin: 24px 0 10px; font-size: 14px; color: var(--fg-secondary); font-family: var(--font-mono); letter-spacing: .04em; }
+  .qcard { padding: 18px 20px; margin-bottom: 12px; }
+  .qhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .qid { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--btn-primary-fg); background: var(--btn-primary-bg); padding: 2px 8px; border-radius: 6px; }
+  .qmap { font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-muted); }
+  .qclass { font-size: 10.5px; padding: 2px 7px; border-radius: 99px; border: 1px solid rgba(var(--glow-rgb),.35); color: var(--fg-secondary); }
+  .qstate { margin-left: auto; font-size: 11px; font-family: var(--font-mono); padding: 2px 9px; border-radius: 99px; background: rgba(255,255,255,.07); color: var(--fg-muted); }
+  .qstate.picked { background: rgba(16,185,129,.18); color: var(--accent-break); }
+  .qstate.custom { background: rgba(245,158,11,.18); color: var(--accent-idle); }
+  .qstate.open { background: rgba(148,163,184,.15); color: var(--fg-muted); }
+  .qtext { font-size: 15px; font-weight: 650; margin: 0 0 6px; }
+  .qwhy { font-size: 12.5px; color: var(--fg-muted); margin: 0 0 12px; }
+  .qwhy b { color: var(--fg-primary); font-weight: 600; }
+  .opts { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .opt { border-radius: 10px; padding: 7px 12px; font-size: 12.5px; text-align: left; }
+  .opt.selected { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border-color: var(--fg-secondary); font-weight: 650; }
+  .own { width: 100%; resize: vertical; min-height: 54px; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(var(--glow-rgb),.45); background: var(--bg-card-inner); color: var(--fg-primary); font: inherit; font-size: 12.5px; }
+  .own::placeholder { color: var(--fg-muted); }
+  .own:focus { outline: none; border-style: solid; border-color: var(--fg-secondary); }
+  .qfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+  .qfoot small { color: var(--fg-muted); font-size: 11.5px; }
+
+  /* action dock */
+  .dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; padding: 12px 0; background: rgba(3,7,18,.72); border-top: 1px solid rgba(var(--glow-rgb),.28); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .dock-in { max-width: 1180px; margin: 0 auto; padding: 0 22px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .dock .btn { padding: 8px 14px; }
+  .dock .btn.primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 650; }
+  .dock .spacer { flex: 1; }
+  .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--bg-card); border: 1px solid var(--fg-secondary); color: var(--fg-primary); padding: 9px 16px; border-radius: 99px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  code { font-family: var(--font-mono); }
+</style>
+</head>
+<body data-theme="liquid_glass">
+<div class="orb orb--a"></div><div class="orb orb--b"></div>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="dot"></span><span>Grill Station <small>Vision &amp; User Decisions</small></span></div>
+    <div class="theme-switch" id="themeSwitch" aria-label="Switch theme"></div>
+    <div class="progress-line">
+      <span id="progressText">0 / 16 ruled</span>
+      <div class="bar"><span id="progressBar"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="glass hero">
+    <h1>把你的愿景与决策，问进这两份文档</h1>
+    <p>下面先展示<strong>我们现在真实做出来的东西</strong>（4 套主题、实时倒计时、胶囊、四级看板、语音简报、已验证的交付数据），
+       再请你逐条裁决 16 个问题：可以点选预设答案，也可以直接写自己的答案，或明确选择「保持 OPEN」。
+       导出后把答案交回对话，agent 只作为记录员（scribe）代表你写入 <code>VISION.md</code> 与 <code>USER_DECISIONS.md</code>。</p>
+    <div class="lock-banner">
+      <strong>LOCKED · USER-OWNED</strong> — <code>docs/VISION.md</code> 与 <code>docs/USER_DECISIONS.md</code>
+      一经生成即锁定，只能<strong>代表用户</strong>修改（逐字引用原话 + 日期 + 决策 ID），agent 不得自行补写、推断或改措辞。规则已写入 <code>AGENTS.md</code>。
+    </div>
+    <div class="lock-banner" style="border-left-color:var(--accent-break);background:rgba(16,185,129,.10);margin-top:10px">
+      <strong>100% RULED · U-007</strong> — 用户已明确授权 <em>"set goal just go finish all vision whatever they are until 100% no check with me"</em>。
+      16 / 16 项已由 agent <strong>代表用户</strong>按仓库事实裁决并落档；如需推翻任何一项，直接在此改选或自填后导出交回即可。
+    </div>
+    <div class="hero-links">
+      <a href="VISION.md">VISION.md</a>
+      <a href="USER_DECISIONS.md">USER_DECISIONS.md</a>
+      <a href="PROMPT_PRO.md">PROMPT_PRO.md</a>
+      <a href="spec.md">spec.md</a>
+      <a href="SPEC_PHASE2.md">SPEC_PHASE2.md</a>
+      <a href="ACCEPTANCE_REPORT.md">ACCEPTANCE_REPORT.md</a>
+      <a href="demo/tomato_clock_app.html">Live web app (real)</a>
+    </div>
+  </header>
+
+  <div class="sec-head">
+    <h2>① What we have done now — 真实样例</h2>
+    <span>不是概念图：下面是已交付作品的同款主题、同款倒计时与同款四级看板，可直接操作</span>
+  </div>
+
+  <div class="preview-grid">
+    <!-- LIVE TIMER -->
+    <section class="glass panel">
+      <div class="panel-title">
+        <h3>番茄钟 · 25:00 实时倒计时</h3>
+        <span class="tag" id="previewThemeTag">liquid_glass</span>
+      </div>
+      <div class="timer-body">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 210 210" aria-hidden="true">
+            <circle class="ring-bg" cx="105" cy="105" r="96"></circle>
+            <circle class="ring-fg" id="ringFg" cx="105" cy="105" r="96" stroke-dasharray="603.19" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="ring-time"><strong id="timeText">25:00</strong><small id="modeText">专注</small></div>
+        </div>
+        <div class="timer-ctl">
+          <div class="mode-tabs" id="modeTabs">
+            <button class="mini-btn active" data-mode="focus">专注 25m</button>
+            <button class="mini-btn" data-mode="short">短休息 5m</button>
+            <button class="mini-btn" data-mode="long">长休息 15m</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="startBtn">开始</button>
+            <button class="btn" id="resetBtn">重置</button>
+          </div>
+          <p class="hint">对应 <code>docs/demo/tomato_clock_app.html</code> 与 Tk 端 <code>src/tomato_clock/gui_app.py</code>：真实秒级倒计时 + Canvas/SVG 进度环。</p>
+        </div>
+      </div>
+      <div class="capsule-demo">
+        <div class="capsule-shell" id="capsuleShell">
+          <span class="cd"></span>
+          <span class="ct" id="capsuleTime">25:00</span>
+          <span class="cs">灵动微动胶囊 640×52 · 一键置顶极简形态</span>
+          <button class="mini-btn extra" id="toggleCapsule">收起胶囊</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOARD -->
+    <section class="glass panel">
+      <div class="panel-title"><h3>四级吞吐看板 · 吃掉死清单</h3><span class="tag">localStorage</span></div>
+      <div class="board-tabs" id="boardTabs"></div>
+      <div class="board-list inner" id="boardList" style="padding:10px"></div>
+      <p class="hint">样例取自真实迭代记录。点击条目可切换完成态（仅本页演示，不写入项目数据）。</p>
+    </section>
+  </div>
+
+  <div class="evidence" id="evidenceGrid"></div>
+
+  <div class="two-col">
+    <section class="glass panel">
+      <div class="panel-title"><h3>语音与播报节拍（现状）</h3><span class="tag">B3 + B1/B2 fixed</span></div>
+      <div class="timeline">
+        <div class="tl-row"><span class="tl-time">edge-tts</span><span>高清普通话 → macOS <code>afplay</code> → 系统 <code>say</code> 降级；<code>stop_playback()</code> 可全链路停止</span></div>
+        <div class="tl-row"><span class="tl-time">11:30</span><span>上午战报 · 成果复盘</span></div>
+        <div class="tl-row"><span class="tl-time">14:00</span><span>午后开工指南</span></div>
+        <div class="tl-row"><span class="tl-time">18:30</span><span>晚报盘点 · 遗留事项沉淀</span></div>
+        <div class="tl-row"><span class="tl-time">hourly</span><span>每小时整点小结（番茄数 / 推进中 / 阻塞）</span></div>
+        <div class="tl-row"><span class="tl-time">10 min</span><span>Agent 协同节拍：去 WorkBuddy Check 一次成果</span></div>
+      </div>
+    </section>
+    <section class="glass panel">
+      <div class="panel-title"><h3>我们已 grill 掉的坑（为什么要有这两份文档）</h3><span class="tag">D-01..D-05 · B1..B5</span></div>
+      <ul class="fix-list">
+        <li><code>D-01</code><span><code>--theme</code> 曾在启动时无效 → 启动时应用主题并递归覆盖 56/57 个控件</span></li>
+        <li><code>D-02</code><span>macOS Tk 8.5.9 只画按钮、<code>root.update()</code> 挂死 → 运行时 Tk≥8.6 守卫 + 主线程 ticker</span></li>
+        <li><code>D-03</code><span><code>start.sh</code> 转发到 Xcode Python → 自动探测并 re-exec 到 Tk 9.0</span></li>
+        <li><code>D-05</code><span><code>:memory:</code> 生成真实文件 + 66 条重复 → 真内存模式 + 去重 + 原子保存</span></li>
+        <li><code>B1/B2</code><span>降级 <code>say</code> 句柄丢失 → <code>RLock</code> 追踪全部 Popen，公开 <code>stop_playback()</code></span></li>
+        <li><code>B3</code><span>简报只有注释没有调度器 → 真实 11:30/14:00/18:30 调度 + 注入时钟 + 限次重试</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="sec-head">
+    <h2>② Grill Station — 请你裁决</h2>
+    <span>点选答案、填写自己的答案，或明确「保持 OPEN」。未被裁决的项绝不替你决定。</span>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="chip active" data-filter="all">全部 16</button>
+    <button class="chip" data-filter="vision">Vision (8)</button>
+    <button class="chip" data-filter="decision">Decisions (8)</button>
+    <button class="chip" data-filter="open">仅 OPEN / 未答</button>
+    <span style="margin-left:auto;font-size:12px;color:var(--fg-muted)" id="saveHint">自动保存到本机浏览器</span>
+  </div>
+
+  <div id="questions"></div>
+
+  <section class="glass panel" style="margin-top:18px">
+    <div class="panel-title"><h3>导出交回</h3><span class="tag">scribe handoff</span></div>
+    <p class="qwhy" style="margin-bottom:0">在对话里把导出的内容贴回，并明确说「按这些答案更新 VISION / USER_DECISIONS」，agent 才会代表你落档；未作答的项保持 <code>OPEN</code>。</p>
+  </section>
+</div>
+
+<div class="dock">
+  <div class="dock-in">
+    <button class="btn primary" id="copyAll">Copy handoff pack</button>
+    <button class="btn" id="copyVision">Copy VISION.md rows</button>
+    <button class="btn" id="copyDecisions">Copy USER_DECISIONS.md rows</button>
+    <button class="btn" id="downloadJson">Download answers.json</button>
+    <span class="spacer"></span>
+    <button class="btn" id="resetAll">Reset answers</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- themes: exact values from src/tomato_clock/fancy_themes + demo app ---------- */
+  var THEMES = {
+    liquid_glass: {
+      label: '液态玻璃', bg_root: '#10121A', bg_surface: '#181B26', bg_card: '#202433', bg_card_inner: '#141722',
+      fg_primary: '#FFFFFF', fg_secondary: '#38BDF8', fg_muted: '#7E8B9B', accent_focus: '#0284C7', accent_break: '#10B981',
+      accent_idle: '#F59E0B', border_color: '#38BDF8', btn_primary_bg: '#0284C7', btn_primary_fg: '#FFFFFF',
+      btn_secondary_bg: '#1E293B', btn_secondary_fg: '#F1F5F9', capsule_bg: '#0D1117', capsule_pill_bg: '#161E2E',
+      capsule_accent: '#38BDF8', capsule_border: '#0284C7', radius: 22, glow_rgb: '56, 189, 248', glow_a: .28,
+      blur: 30, specular: 'rgba(255,255,255,0.18)', alpha: .92
+    },
+    glassmorphic_island: {
+      label: '灵动岛', bg_root: '#12131A', bg_surface: '#1B1D28', bg_card: '#222636', bg_card_inner: '#181A24',
+      fg_primary: '#F8FAFC', fg_secondary: '#94A3B8', fg_muted: '#64748B', accent_focus: '#6366F1', accent_break: '#34D399',
+      accent_idle: '#FBBF24', border_color: '#334155', btn_primary_bg: '#6366F1', btn_primary_fg: '#FFFFFF',
+      btn_secondary_bg: '#2D3245', btn_secondary_fg: '#E2E8F0', capsule_bg: '#0F1015', capsule_pill_bg: '#1E212E',
+      capsule_accent: '#818CF8', capsule_border: '#475569', radius: 24, glow_rgb: '99, 102, 241', glow_a: .25,
+      blur: 24, specular: 'rgba(255,255,255,0.12)', alpha: .94
+    },
+    cyberpunk_neon: {
+      label: '赛博霓虹', bg_root: '#0A0E17', bg_surface: '#111827', bg_card: '#1A2234', bg_card_inner: '#0D131F',
+      fg_primary: '#00F0FF', fg_secondary: '#FF007F', fg_muted: '#64748B', accent_focus: '#00F0FF', accent_break: '#10B981',
+      accent_idle: '#F59E0B', border_color: '#00F0FF', btn_primary_bg: '#00F0FF', btn_primary_fg: '#0A0E17',
+      btn_secondary_bg: '#2D1B4E', btn_secondary_fg: '#FF007F', capsule_bg: '#0A0E17', capsule_pill_bg: '#111827',
+      capsule_accent: '#00F0FF', capsule_border: '#00F0FF', radius: 12, glow_rgb: '0, 240, 255', glow_a: .45,
+      blur: 16, specular: 'rgba(0,240,255,0.2)', alpha: .96
+    },
+    pro_studio: {
+      label: '精工调音台', bg_root: '#1E2022', bg_surface: '#282A2D', bg_card: '#32353A', bg_card_inner: '#222428',
+      fg_primary: '#E6EDF3', fg_secondary: '#FFA657', fg_muted: '#8B949E', accent_focus: '#FFA657', accent_break: '#7EE787',
+      accent_idle: '#D29922', border_color: '#484F58', btn_primary_bg: '#FFA657', btn_primary_fg: '#1E2022',
+      btn_secondary_bg: '#3C4048', btn_secondary_fg: '#E6EDF3', capsule_bg: '#18191B', capsule_pill_bg: '#26282B',
+      capsule_accent: '#FFA657', capsule_border: '#545D68', radius: 8, glow_rgb: '255, 166, 87', glow_a: .2,
+      blur: 8, specular: 'rgba(255,255,255,0.08)', alpha: .98
+    }
+  };
+
+  function applyTheme(name) {
+    if (!THEMES[name]) name = 'liquid_glass';
+    var t = THEMES[name], r = document.documentElement.style;
+    document.body.setAttribute('data-theme', name);
+    r.setProperty('--bg-root', t.bg_root); r.setProperty('--bg-surface', t.bg_surface);
+    r.setProperty('--bg-card', t.bg_card); r.setProperty('--bg-card-inner', t.bg_card_inner);
+    r.setProperty('--fg-primary', t.fg_primary); r.setProperty('--fg-secondary', t.fg_secondary);
+    r.setProperty('--fg-muted', t.fg_muted); r.setProperty('--accent-focus', t.accent_focus);
+    r.setProperty('--accent-break', t.accent_break); r.setProperty('--accent-idle', t.accent_idle);
+    r.setProperty('--border-color', t.border_color); r.setProperty('--btn-primary-bg', t.btn_primary_bg);
+    r.setProperty('--btn-primary-fg', t.btn_primary_fg); r.setProperty('--btn-secondary-bg', t.btn_secondary_bg);
+    r.setProperty('--btn-secondary-fg', t.btn_secondary_fg); r.setProperty('--capsule-bg', t.capsule_bg);
+    r.setProperty('--capsule-pill-bg', t.capsule_pill_bg); r.setProperty('--capsule-accent', t.capsule_accent);
+    r.setProperty('--capsule-border', t.capsule_border); r.setProperty('--radius', t.radius + 'px');
+    r.setProperty('--glow-rgb', t.glow_rgb); r.setProperty('--glow-a', String(t.glow_a));
+    r.setProperty('--blur-px', t.blur + 'px'); r.setProperty('--specular', t.specular);
+    r.setProperty('--alpha', String(t.alpha));
+    var tag = document.getElementById('previewThemeTag');
+    if (tag) tag.textContent = name;
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-btn'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-theme') === name);
+    });
+    try { localStorage.setItem('yh_tomato_clock.grill.theme', name); } catch (e) {}
+  }
+
+  var switchEl = document.getElementById('themeSwitch');
+  Object.keys(THEMES).forEach(function (k) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'theme-btn'; b.setAttribute('data-theme', k);
+    b.textContent = THEMES[k].label + ' · ' + k;
+    b.addEventListener('click', function () { applyTheme(k); });
+    switchEl.appendChild(b);
+  });
+  var savedTheme = 'liquid_glass';
+  try { savedTheme = localStorage.getItem('yh_tomato_clock.grill.theme') || 'liquid_glass'; } catch (e) {}
+  applyTheme(savedTheme);
+
+  /* ---------- live countdown (real behavior demo) ---------- */
+  var DURATIONS = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+  var LABELS = { focus: '专注', short: '短休息', long: '长休息' };
+  var CIRC = 2 * Math.PI * 96;
+  var mode = 'focus', remaining = DURATIONS.focus, running = false, timerId = null;
+  var timeText = document.getElementById('timeText'), modeText = document.getElementById('modeText');
+  var ringFg = document.getElementById('ringFg'), startBtn = document.getElementById('startBtn');
+  var capsuleTime = document.getElementById('capsuleTime');
+  document.getElementById('ringFg').setAttribute('stroke-dasharray', CIRC.toFixed(2));
+
+  function renderTimer() {
+    var m = Math.floor(remaining / 60), s = remaining % 60;
+    var txt = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    timeText.textContent = txt; capsuleTime.textContent = txt; modeText.textContent = LABELS[mode];
+    ringFg.setAttribute('stroke-dashoffset', (CIRC * (1 - remaining / DURATIONS[mode])).toFixed(2));
+    document.documentElement.style.setProperty('--state-accent',
+      mode === 'focus' ? 'var(--accent-focus)' : 'var(--accent-break)');
+    startBtn.textContent = running ? '暂停' : (remaining === DURATIONS[mode] ? '开始' : '继续');
+  }
+  function tick() {
+    if (remaining > 0) { remaining -= 1; renderTimer(); }
+    if (remaining <= 0) { running = false; clearInterval(timerId); timerId = null; renderTimer(); }
+  }
+  startBtn.addEventListener('click', function () {
+    running = !running;
+    if (running) { if (remaining <= 0) remaining = DURATIONS[mode]; timerId = setInterval(tick, 1000); }
+    else { clearInterval(timerId); timerId = null; }
+    renderTimer();
+  });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    running = false; clearInterval(timerId); timerId = null; remaining = DURATIONS[mode]; renderTimer();
+  });
+  document.getElementById('modeTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-mode]'); if (!b) return;
+    running = false; clearInterval(timerId); timerId = null;
+    mode = b.getAttribute('data-mode'); remaining = DURATIONS[mode];
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.classList.toggle('active', x === b);
+    });
+    renderTimer();
+  });
+  document.getElementById('toggleCapsule').addEventListener('click', function () {
+    var s = document.getElementById('capsuleShell');
+    var collapsed = s.classList.toggle('collapsed');
+    this.textContent = collapsed ? '展开' : '收起胶囊';
+  });
+  renderTimer();
+
+  /* ---------- 4-tier board demo ---------- */
+  var BOARD = {
+    today: { label: '今日 Tasklist', items: ['对齐 game idea 机制切片', '验收 Tk 9.0 主题渲染', '确认默认主题与视觉方向'] },
+    week: { label: '本周 Phase', items: ['B1–B5 全量缺陷闭环', '三级简报调度器 + 注入时钟', '3-council × 2 独立评审'] },
+    milestone: { label: '月 Milestone', items: ['81/81 测试全绿', '功能版液态玻璃 web app', '产品手册 + 对接角色文件夹'] },
+    blocker: { label: '阻塞树 Blocker', items: ['Q03：用户说 3 套主题，代码有 4 套', 'Q02：Tk 与 web 谁为主界面？', 'Q07：死清单的清理策略未定'] }
+  };
+  var boardDone = {};
+  var boardTabs = document.getElementById('boardTabs'), boardList = document.getElementById('boardList');
+  var currentBoard = 'today';
+  function renderBoard() {
+    Array.prototype.forEach.call(boardTabs.children, function (b) {
+      b.classList.toggle('active', b.getAttribute('data-board') === currentBoard);
+    });
+    boardList.textContent = '';
+    BOARD[currentBoard].items.forEach(function (text, i) {
+      var key = currentBoard + ':' + i;
+      var row = document.createElement('div');
+      row.className = 'board-item' + (boardDone[key] ? ' done' : '');
+      var box = document.createElement('span'); box.className = 'box'; box.textContent = boardDone[key] ? '✓' : '';
+      var label = document.createElement('span'); label.textContent = text;
+      row.appendChild(box); row.appendChild(label);
+      row.addEventListener('click', function () { boardDone[key] = !boardDone[key]; renderBoard(); });
+      boardList.appendChild(row);
+    });
+  }
+  Object.keys(BOARD).forEach(function (k) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+    b.setAttribute('data-board', k); b.textContent = BOARD[k].label;
+    b.addEventListener('click', function () { currentBoard = k; renderBoard(); });
+    boardTabs.appendChild(b);
+  });
+  renderBoard();
+
+  /* ---------- evidence strip ---------- */
+  var EVIDENCE = [
+    ['81 / 81', 'Phase-2 unittest 全绿'],
+    ['8/8 + 7/7', 'Phase-1 / Phase-2 任务闭环'],
+    ['3/3 × 2', '两轮独立 3-council APPROVED'],
+    ['10 / 10', 'Playwright web app + XSS 安全'],
+    ['56 / 57', '递归主题覆盖控件数 + ttk.Style'],
+    ['0', 'check-refs 不可达引用数'],
+    ['4 themes', '可切换（用户自述 3 套 → Q03）'],
+    ['Tk 9.0', '--doctor PASS；Tk 8.5.9 自动守卫']
+  ];
+  var evGrid = document.getElementById('evidenceGrid');
+  EVIDENCE.forEach(function (p) {
+    var d = document.createElement('div'); d.className = 'glass ev';
+    var s = document.createElement('strong'); s.textContent = p[0];
+    var m = document.createElement('small'); m.textContent = p[1];
+    d.appendChild(s); d.appendChild(m); evGrid.appendChild(d);
+  });
+
+  /* ---------- grill questions ---------- */
+  var QUESTIONS = [
+    // VISION
+    { id: 'Q01', map: 'V-01 / D-001', group: 'vision', cls: 'C',
+      q: '这个产品的核心身份是什么？',
+      why: '<b>现状</b>：「戴着传统番茄钟面具的轻量进度整理器（三合一），吃掉死清单」。这决定未来优先做「任务吞吐」还是「专注纯度」。',
+      opts: ['保持：番茄钟是面具，进度整理器是产品', '专注优先：番茄钟是主产品，看板是辅助', '扩展为个人生活操作系统', '保持现状但重写愿景措辞'] },
+    { id: 'Q02', map: 'V-02 / D-002', group: 'vision', cls: 'C',
+      q: 'Tk 桌面端与功能版 web app，哪一个是日常主界面？',
+      why: '<b>现状</b>：你先前选择「Restyle Tk app only」，Phase-2 又批准构建了真实 web app；两者都在。需要定主次。',
+      opts: ['Tk 桌面端为主，web 为伴', 'web app 为主，Tk 为伴', '两者同等重要，各自独立演进', '只要胶囊形态，不要大面板'] },
+    { id: 'Q03', map: 'V-03 / D-003', group: 'vision', cls: 'B/C',
+      q: '你说过「有三套主题可切换」，但代码里实际是 4 套。该以哪个为准？',
+      why: '<b>现状</b>：liquid_glass / glassmorphic_island / cyberpunk_neon / pro_studio。这是一个真实冲突，不该由 agent 猜。',
+      opts: ['保留 4 套', '锁定为 3 套（在自填答案里写明去掉哪一套）', '继续增加到 5 套以上', '主题数量无所谓，保证能切换即可'] },
+    { id: 'Q04', map: 'V-03 / D-004', group: 'vision', cls: 'C',
+      q: '默认启动主题用哪一套？',
+      why: '<b>现状</b>：默认 liquid_glass，--theme 启动时已生效。上方主题按钮可实时预览四套真实色值。',
+      opts: ['liquid_glass（液态玻璃）', 'glassmorphic_island（灵动岛）', 'cyberpunk_neon（赛博霓虹）', 'pro_studio（精工调音台）', '跟随系统浅色/深色自动切换'] },
+    { id: 'Q05', map: 'V-04 / D-005', group: 'vision', cls: 'C',
+      q: '640×52 灵动微动胶囊应该怎样出现？',
+      why: '<b>现状</b>：手动一键在全功能看板与置顶胶囊之间切换。',
+      opts: ['保持手动切换', '空闲 N 分钟自动收起为胶囊', '永远只显示胶囊', '去掉胶囊，只保留完整面板'] },
+    { id: 'Q06', map: 'V-05 / D-006', group: 'vision', cls: 'C',
+      q: '四级看板（日 / 周 / 月 / 阻塞树）要不要调整？',
+      why: '<b>现状</b>：日 Tasklist、周 Phase、月 Milestone、阻塞树 Blocker 共四级。',
+      opts: ['保持四级', '精简为两级（今日 + 阻塞）', '增加年度层级', '改为看板 + 日历双视图'] },
+    { id: 'Q07', map: 'V-05 / D-007', group: 'vision', cls: 'C',
+      q: '「吃掉死清单」的具体规则是什么？什么算死清单，怎么处理？',
+      why: '<b>现状</b>：已做到去重与真内存模式，但还没有过期/归档策略，旧条目仍可能堆积。',
+      opts: ['超过 N 天无进展自动归档（写明天数）', '到期弹窗让我逐条裁决', '到期直接清理并记入统计', '不做自动处理，只要减少重复录入'] },
+    { id: 'Q08', map: 'V-06 / D-008', group: 'vision', cls: 'C',
+      q: '自然语言/模糊分类后的「人机二次确认」要多严格？',
+      why: '<b>现状</b>：入库前强制弹窗确认（晨间习惯 / 工作专注 / 哄睡 / Agent 协同）。',
+      opts: ['保持强制确认', '高置信度自动通过，低置信度才确认', '做成可开关的设置项', '彻底去掉弹窗，入库后再批量整理'] },
+    // DECISIONS
+    { id: 'Q09', map: 'V-07 / D-009', group: 'decision', cls: 'C',
+      q: '语音播报的引擎优先级怎么定？',
+      why: '<b>现状</b>：edge-tts 高清普通话 → afplay → 系统 say 降级；已支持全链路 stop_playback()。',
+      opts: ['保持 Edge-TTS 优先 + 本地降级', '只用离线 say，绝不联网', '默认静音，需要时才手动播报', '换其他 TTS（在自填里写明）'] },
+    { id: 'Q10', map: 'V-07 / D-010', group: 'decision', cls: 'C',
+      q: '定时简报与协同节拍的时间表如何裁决？',
+      why: '<b>现状</b>：11:30 上午战报 / 14:00 午后开工 / 18:30 晚报 + 每小时小结 + 每 10 分钟 Agent 检查。',
+      opts: ['完全保持现状', '保留三档，但自定义时间（自填）', '关闭每小时与 10 分钟节拍，只留三档简报', '全部关闭定时播报，仅手动触发'] },
+    { id: 'Q11', map: 'V-08 / D-011', group: 'decision', cls: 'C',
+      q: '数据放在哪里？要不要导出或同步？',
+      why: '<b>现状</b>：本地 board_data.json + web app localStorage 命名空间 yh_tomato_clock.webapp.v1；无同步。',
+      opts: ['保持纯本地单机', '增加 Obsidian / Notion 导出脚本', '接入 iCloud / 云同步', '本地为主 + 可选一键导出快照'] },
+    { id: 'Q12', map: 'V-08 / D-012', group: 'decision', cls: 'B/C',
+      q: '平台支持边界定到哪里？',
+      why: '<b>现状</b>：macOS 全支持，运行时 Tk≥8.6 守卫（Tk 8.5.9 会明确报错并引导）。',
+      opts: ['保持 macOS only', '补齐 Windows / Linux 支持', '改为 web-first，桌面端退为可选', '保持 macOS + 浏览器两端'] },
+    { id: 'Q13', map: 'governance', group: 'decision', cls: 'C',
+      q: '自治与评审门禁要不要保持现在的强度？',
+      why: '<b>现状</b>：无明确指令不 commit/push；每阶段 3-council × 2 轮独立评审；当前所有改动未提交。',
+      opts: ['保持：不自动提交 + 3-council × 2', '保持不自动提交，评审降为 ×1', '绿灯允许 agent 自动 commit（仍不 push）', '按任务风险动态决定评审强度'] },
+    { id: 'Q14', map: 'V-08 / D-014', group: 'decision', cls: 'C',
+      q: '下一个功能优先做哪一个？',
+      why: '<b>现状</b>：WORKBENCH.md Todo 里的 ASR 录音、白噪音混音、Obsidian/Notion 导出等均未实现。',
+      opts: ['麦克风一键录音 + 本地 ASR', '白噪音与 Edge-TTS 混音', 'Obsidian / Notion 导出', 'macOS 菜单栏常驻图标', '跨设备同步', '在自填答案里给出别的目标'] },
+    { id: 'Q15', map: 'U-006 / D-015', group: 'decision', cls: 'C',
+      q: '这两份「用户自有文档」的锁定范围是否确认？',
+      why: '<b>现状</b>：AGENTS.md 已写入——只有代表用户的明确指令才能改 VISION.md 与 USER_DECISIONS.md。',
+      opts: ['确认：只锁这两份', '扩展锁定到 spec.md / PRODUCT_MANUAL.md', '扩展锁定到全部 docs/*.md', '调整锁定规则（自填）'] },
+    { id: 'Q16', map: 'V-08 / D-016', group: 'decision', cls: 'C',
+      q: '用什么唯一指标证明这个产品真的在生效？',
+      why: '<b>现状</b>：目前没有明确的成功指标。此答案会决定后续统计面板与验收标准。',
+      opts: ['每日完成番茄数', '死清单清理率', '周任务完成率', '连续使用天数', '在自填答案里定义我自己的指标'] }
+  ];
+
+  var STORE = 'yh_tomato_clock.grill.v1';
+  /* Delegated rulings recorded under U-007 (2026-12-26). Applied as defaults
+     only when the browser has no saved answers; user can override anytime. */
+  var DELEGATED_RULINGS = {
+    Q01: '保持：番茄钟是面具，进度整理器是产品',
+    Q02: 'Tk 桌面端为主，web 为伴',
+    Q03: '保留 4 套',
+    Q04: 'liquid_glass（液态玻璃）',
+    Q05: '保持手动切换',
+    Q06: '保持四级',
+    Q07: '到期弹窗让我逐条裁决',
+    Q08: '保持强制确认',
+    Q09: '保持 Edge-TTS 优先 + 本地降级',
+    Q10: '完全保持现状',
+    Q11: '本地为主 + 可选一键导出快照',
+    Q12: '保持 macOS only',
+    Q13: '保持：不自动提交 + 3-council × 2',
+    Q14: '排名（当前愿景范围外）：1) 白噪音与 Edge-TTS 混音 2) 麦克风一键录音 + 本地 ASR 3) Obsidian / Notion 导出',
+    Q15: '确认：只锁这两份',
+    Q16: '死清单清理率'
+  };
+  var answers = {};
+  var savedRaw = null;
+  try { savedRaw = localStorage.getItem(STORE); } catch (e) { savedRaw = null; }
+  if (savedRaw) {
+    try { answers = JSON.parse(savedRaw) || {}; } catch (e) { answers = {}; }
+  } else {
+    Object.keys(DELEGATED_RULINGS).forEach(function (k) {
+      answers[k] = { kind: k === 'Q14' ? 'custom' : 'picked',
+        value: DELEGATED_RULINGS[k], delegated: true };
+    });
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(answers)); } catch (e) {
+      document.getElementById('saveHint').textContent = '本机存储不可用；请用导出按钮保存答案';
+    }
+    updateProgress();
+  }
+  function stateOf(qid) {
+    var a = answers[qid];
+    if (!a) return 'open';
+    if (a.kind === 'custom') return 'custom';
+    if (a.kind === 'defer') return 'open';
+    return 'picked';
+  }
+  function ruledCount() {
+    return QUESTIONS.filter(function (q) { return stateOf(q.id) === 'picked' || stateOf(q.id) === 'custom'; }).length;
+  }
+  function updateProgress() {
+    var n = ruledCount();
+    document.getElementById('progressText').textContent = n + ' / ' + QUESTIONS.length + ' ruled';
+    document.getElementById('progressBar').style.width = (n / QUESTIONS.length * 100).toFixed(1) + '%';
+  }
+
+  var qRoot = document.getElementById('questions');
+  QUESTIONS.forEach(function (q) {
+    var card = document.createElement('article');
+    card.className = 'glass qcard';
+    card.setAttribute('data-qid', q.id);
+    card.setAttribute('data-group', q.group);
+
+    var head = document.createElement('div'); head.className = 'qhead';
+    var qid = document.createElement('span'); qid.className = 'qid'; qid.textContent = q.id;
+    var qmap = document.createElement('span'); qmap.className = 'qmap'; qmap.textContent = q.map;
+    var cls = document.createElement('span'); cls.className = 'qclass'; cls.textContent = 'Class ' + q.cls;
+    var st = document.createElement('span'); st.className = 'qstate open'; st.textContent = 'OPEN';
+    head.appendChild(qid); head.appendChild(qmap); head.appendChild(cls); head.appendChild(st);
+
+    var h = document.createElement('p'); h.className = 'qtext'; h.textContent = q.q;
+    var why = document.createElement('p'); why.className = 'qwhy'; why.innerHTML = q.why;
+
+    var opts = document.createElement('div'); opts.className = 'opts';
+    q.opts.forEach(function (optText) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
+      b.textContent = optText; b.setAttribute('data-opt', optText);
+      opts.appendChild(b);
+    });
+
+    var own = document.createElement('textarea'); own.className = 'own';
+    own.placeholder = '或者填写你自己的答案（填写后优先于上面的点选）…';
+    own.setAttribute('aria-label', q.id + ' custom answer');
+
+    var foot = document.createElement('div'); foot.className = 'qfoot';
+    var hint = document.createElement('small'); hint.textContent = '未裁决的项会原样保持 OPEN，不会被 agent 推断。';
+    var defer = document.createElement('button'); defer.type = 'button'; defer.className = 'mini-btn';
+    defer.textContent = '保持 OPEN（明确延后）';
+    foot.appendChild(hint); foot.appendChild(defer);
+
+    function refresh() {
+      var a = answers[q.id] || null;
+      var s = stateOf(q.id);
+      st.className = 'qstate ' + (s === 'picked' ? 'picked' : s === 'custom' ? 'custom' : 'open');
+      st.textContent = s === 'picked' ? 'PICKED' : s === 'custom' ? 'CUSTOM' : 'OPEN';
+      Array.prototype.forEach.call(opts.children, function (b) {
+        b.classList.toggle('selected', !!a && a.kind === 'picked' && a.value === b.getAttribute('data-opt'));
+      });
+      if (own.value !== (a && a.kind === 'custom' ? a.value : '')) {
+        own.value = a && a.kind === 'custom' ? a.value : '';
+      }
+      defer.textContent = a && a.kind === 'defer' ? '已标记延后 ✓' : '保持 OPEN（明确延后）';
+      card.setAttribute('data-state', s);
+    }
+
+    opts.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-opt]'); if (!b) return;
+      answers[q.id] = { kind: 'picked', value: b.getAttribute('data-opt'), question: q.q, map: q.map };
+      own.value = ''; persist(); refresh(); applyFilter();
+    });
+    own.addEventListener('input', function () {
+      var v = own.value.trim();
+      if (v) { answers[q.id] = { kind: 'custom', value: v, question: q.q, map: q.map }; }
+      else if (answers[q.id] && answers[q.id].kind === 'custom') { delete answers[q.id]; }
+      persist(); refresh(); applyFilter();
+    });
+    defer.addEventListener('click', function () {
+      if (answers[q.id] && answers[q.id].kind === 'defer') delete answers[q.id];
+      else answers[q.id] = { kind: 'defer', value: '', question: q.q, map: q.map };
+      persist(); refresh(); applyFilter();
+    });
+
+    card.appendChild(head); card.appendChild(h); card.appendChild(why);
+    card.appendChild(opts); card.appendChild(own); card.appendChild(foot);
+    qRoot.appendChild(card);
+    refresh();
+  });
+  updateProgress();
+
+  /* ---------- filters ---------- */
+  var activeFilter = 'all';
+  function applyFilter() {
+    Array.prototype.forEach.call(qRoot.children, function (c) {
+      var show = activeFilter === 'all'
+        || (activeFilter === 'vision' && c.getAttribute('data-group') === 'vision')
+        || (activeFilter === 'decision' && c.getAttribute('data-group') === 'decision')
+        || (activeFilter === 'open' && c.getAttribute('data-state') === 'open');
+      c.classList.toggle('hidden', !show);
+    });
+  }
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-filter]'); if (!b) return;
+    activeFilter = b.getAttribute('data-filter');
+    Array.prototype.forEach.call(this.querySelectorAll('button[data-filter]'), function (x) {
+      x.classList.toggle('active', x === b);
+    });
+    applyFilter();
+  });
+
+  /* ---------- exports ---------- */
+  function answerLine(q) {
+    var a = answers[q.id];
+    if (!a) return '- **' + q.id + '** (' + q.map + '): `OPEN` — _(未裁决，保持 OPEN)_';
+    if (a.kind === 'defer') return '- **' + q.id + '** (' + q.map + '): `OPEN (deferred)` — 用户明确选择延后';
+    var kind = a.kind === 'custom' ? '用户自填' : '点选';
+    var origin = a.delegated ? ' · delegated U-007' : '';
+    return '- **' + q.id + '** (' + q.map + '): **' + kind + '**' + origin + ' → ' + a.value;
+  }
+  function visionPack() {
+    var rows = QUESTIONS.filter(function (q) { return q.group === 'vision'; }).map(answerLine);
+    return '## VISION.md — user rulings (from grill station, 2026-12-26)\n\n' + rows.join('\n')
+      + '\n\n> Scribe rule: only write into docs/VISION.md on explicit user instruction, quoting verbatim.\n';
+  }
+  function decisionPack() {
+    var rows = QUESTIONS.filter(function (q) { return q.group === 'decision'; }).map(answerLine);
+    return '## USER_DECISIONS.md — user rulings (from grill station, 2026-12-26)\n\n' + rows.join('\n')
+      + '\n\n> Scribe rule: set decided rows to DECIDED with verbatim quote + date + ID; leave others OPEN.\n';
+  }
+  function allPack() { return visionPack() + '\n' + decisionPack(); }
+
+  function toast(msg) {
+    var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(label + ' copied'); }, function () { fallbackCopy(text, label); });
+    } else fallbackCopy(text, label);
+  }
+  function fallbackCopy(text, label) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(label + ' copied'); }
+    catch (e) { toast('Copy failed — use Download answers.json'); }
+    document.body.removeChild(ta);
+  }
+  document.getElementById('copyVision').addEventListener('click', function () { copyText(visionPack(), 'VISION rows'); });
+  document.getElementById('copyDecisions').addEventListener('click', function () { copyText(decisionPack(), 'USER_DECISIONS rows'); });
+  document.getElementById('copyAll').addEventListener('click', function () { copyText(allPack(), 'Handoff pack'); });
+  document.getElementById('downloadJson').addEventListener('click', function () {
+    var payload = { generated_by: 'vision_user_decisions_grill.html', date: '2026-12-26',
+      ruled: ruledCount(), total: QUESTIONS.length, answers: answers };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = 'grill_answers.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('answers.json downloaded');
+  });
+  document.getElementById('resetAll').addEventListener('click', function () {
+    if (!window.confirm('Clear all grill answers on this browser?')) return;
+    answers = {}; persist();
+    Array.prototype.forEach.call(qRoot.children, function (c) {
+      var q = QUESTIONS.filter(function (x) { return x.id === c.getAttribute('data-qid'); })[0];
+      var ta = c.querySelector('textarea.own'); if (ta) ta.value = '';
+      var st = c.querySelector('.qstate'); if (st) { st.className = 'qstate open'; st.textContent = 'OPEN'; }
+      Array.prototype.forEach.call(c.querySelectorAll('.opt'), function (b) { b.classList.remove('selected'); });
+      c.setAttribute('data-state', 'open');
+    });
+    applyFilter(); toast('Answers cleared');
+  });
+})();
+</script>
+</body>
+</html>
