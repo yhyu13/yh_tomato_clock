@@ -25,6 +25,15 @@
 
 ---
 
+## 🧭 协作与治理入口（Home Repo + 业务仓双层机制）
+
+- **本仓是业务仓**：只放产品代码、测试、发布与专属合并闸门；规则见 [AGENTS.md](AGENTS.md)。
+- **Home 控制仓**：`yhyu13/yh_tomato_clock_home`（<https://github.com/yhyu13/yh_tomato_clock_home>），负责会话入口、跨仓路由、经验候选审批、交接回退与对齐汇报。
+- **需求与方向真源**：GitHub Issues + 分诊标签（`needs-triage` / `ready-for-agent` / `ready-for-human` 等），不用未评审的 Markdown 愿景稿代替 issue。
+- **提交流程**：Issue → 登记切片独占目录 → `feat/<slice>` worktree → PR（写 `Refs: #N`）→ 远端 6 项 CI（5 道治理闸门 + 单元测试）→ 本地 R1 `pre-merge-check.sh` → 合并。
+
+---
+
 ## 🚀 快速开始
 
 ### 1. 快捷启动菜单 (一键列出所有优选命令)

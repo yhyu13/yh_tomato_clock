@@ -10,7 +10,7 @@
    - `run.py`: 桌面端主入口，支持 `--theme` 参数指定四大主题启动。
    - `src/tomato_clock/gui_app.py`: Tkinter 高颜值主界面，支持液态玻璃、透光切换与灵动胶囊动态尺寸缩放。
    - `src/tomato_clock/fancy_themes/`: 模块化主题系统，内置 4 套主题与液态玻璃光学参数配置。
-   - `src/tomato_clock/game_ideas.py`: 独立游戏点子（Roguelike + 经营）轮转引擎。
+   - `src/tomato_clock/idea_rotator.py`: 独立游戏点子（Roguelike + 经营）轮转引擎。
    - `src/tomato_clock/voice_service.py`: Edge-TTS 高保真神经元普通话语音门面（macOS `say -v Tingting` 容灾兜底）。
    - `src/tomato_clock/timer_engine.py`: 10 分钟人机对齐节拍与番茄计时引擎。
    - `src/tomato_clock/board_engine.py`: 四级吞吐看板（今日/本周/本月/阻塞）。
