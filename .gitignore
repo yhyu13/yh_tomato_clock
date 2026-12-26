@@ -12,6 +12,7 @@ __pycache__/
 build/
 node_modules/
 .scratch/
+.workbuddy/
+.DS_Store
 :memory:
 test_svg.py
-.github/workflows/
